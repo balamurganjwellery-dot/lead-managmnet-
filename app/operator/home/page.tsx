@@ -11,6 +11,7 @@ import {
   Phone,
   ChevronRight,
   Plus,
+  UserCircle,
 } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { OperatorBottomNav } from "@/components/mobile/bottom-nav";
@@ -106,6 +107,15 @@ export default function OperatorHomePage() {
       <MobileHeader
         title={`Hi, ${user?.name.split(" ")[0] ?? "Operator"}`}
         subtitle="Zen Nova Solutions · Operator"
+        rightSlot={
+          <Link
+            href="/operator/profile"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white"
+            aria-label="Profile & Sign Out"
+          >
+            <UserCircle className="h-5 w-5" />
+          </Link>
+        }
       />
 
       <main className="flex-1 space-y-4 px-4 pt-4 pb-safe">

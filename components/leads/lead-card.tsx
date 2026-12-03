@@ -12,7 +12,7 @@ import {
 import { InstagramIcon, FacebookIcon } from "@/components/ui/social-icons";
 import { LeadDTO } from "@/types";
 import { Card } from "@/components/ui/card";
-import { LeadStatusBadge, VerificationBadge } from "@/components/ui/badge";
+import { LeadStatusBadge } from "@/components/ui/badge";
 
 export function LeadCard({
   lead,
@@ -37,9 +37,11 @@ export function LeadCard({
           >
             {lead.businessName}
           </Link>
-          <p className="mt-0.5 text-xs font-medium text-[#5C6B73]">
-            {lead.businessCategory} · {lead.city}
-          </p>
+          {(lead.businessCategory || lead.city) && (
+            <p className="mt-0.5 text-xs font-medium text-[#5C6B73]">
+              {[lead.businessCategory, lead.city].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
         <LeadStatusBadge status={lead.leadStatus} />
       </div>
@@ -55,28 +57,8 @@ export function LeadCard({
         )}
       </div>
 
-      {/* Online Presence Statuses */}
-      <div className="grid grid-cols-3 gap-1.5 text-[10px]">
-        <div className="rounded-lg border border-[#264653]/10 bg-slate-50/70 p-2">
-          <p className="font-semibold text-[#5C6B73] mb-1">Website</p>
-          <VerificationBadge status={lead.websiteStatus} />
-        </div>
-        <div className="rounded-lg border border-[#264653]/10 bg-slate-50/70 p-2">
-          <p className="font-semibold text-[#5C6B73] mb-1">Instagram</p>
-          <VerificationBadge
-            status={lead.instagramUrl ? "FOUND" : "NOT_FOUND"}
-          />
-        </div>
-        <div className="rounded-lg border border-[#264653]/10 bg-slate-50/70 p-2">
-          <p className="font-semibold text-[#5C6B73] mb-1">Facebook</p>
-          <VerificationBadge
-            status={lead.facebookUrl ? "FOUND" : "NOT_FOUND"}
-          />
-        </div>
-      </div>
-
-      {/* Action Buttons - Only show external link buttons when URL exists */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      {/* Action Buttons - Clean single flow */}
+      <div className="flex flex-wrap items-center gap-2">
         <a
           href={`tel:${lead.phone.replace(/\s+/g, "")}`}
           className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FB8500] px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e07600] active:scale-[0.98]"
@@ -90,10 +72,10 @@ export function LeadCard({
             href={lead.websiteUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653] hover:bg-slate-50"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
+            aria-label="Open Website"
           >
             <Globe className="h-4 w-4" />
-            <span>Website</span>
           </a>
         )}
 
@@ -102,10 +84,10 @@ export function LeadCard({
             href={lead.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653] hover:bg-slate-50"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
+            aria-label="Open Instagram"
           >
             <InstagramIcon className="h-4 w-4" />
-            <span>IG</span>
           </a>
         )}
 
@@ -114,10 +96,10 @@ export function LeadCard({
             href={lead.facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653] hover:bg-slate-50"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
+            aria-label="Open Facebook"
           >
             <FacebookIcon className="h-4 w-4" />
-            <span>FB</span>
           </a>
         )}
 
@@ -126,18 +108,18 @@ export function LeadCard({
             href={lead.googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653] hover:bg-slate-50"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
+            aria-label="Open Google Maps"
           >
             <MapPin className="h-4 w-4" />
-            <span>Maps</span>
           </a>
         )}
 
         <Link
           href={`${detailBasePath}/${lead.id}`}
-          className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-[#264653] px-3 py-2 text-xs font-bold text-white hover:bg-[#1e3742]"
+          className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-[#264653] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1e3742]"
         >
-          <span>Details</span>
+          <span>Open</span>
           <ChevronRight className="h-4 w-4" />
         </Link>
       </div>
