@@ -8,6 +8,7 @@ import {
   MapPin,
   ChevronRight,
   AlertTriangle,
+  Search,
 } from "lucide-react";
 import { InstagramIcon, FacebookIcon } from "@/components/ui/social-icons";
 import { LeadDTO } from "@/types";
@@ -22,9 +23,13 @@ export function LeadCard({
   detailBasePath?: string;
 }) {
   const hasWebsite = Boolean(lead.websiteUrl);
-  const hasInstagram = Boolean(lead.instagramUrl);
-  const hasFacebook = Boolean(lead.facebookUrl);
-  const hasMaps = Boolean(lead.googleMapsUrl);
+  const q = encodeURIComponent(
+    `${lead.businessName} ${lead.city || ""}`.trim()
+  );
+  const googleSearchUrl = `https://www.google.com/search?q=${q}`;
+  const mapsUrl =
+    lead.googleMapsUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${q}`;
 
   return (
     <Card className="p-4 space-y-3">
@@ -57,8 +62,87 @@ export function LeadCard({
         )}
       </div>
 
-      {/* Action Buttons - Clean single flow */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* 1-Tap Search & Profile Pills (matches Founder Research) */}
+      <div className="flex flex-wrap gap-1.5 text-[11px]">
+        {lead.websiteUrl ? (
+          <a
+            href={lead.websiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800"
+          >
+            <Globe className="h-3 w-3" />
+            <span>Open Website</span>
+          </a>
+        ) : (
+          <a
+            href={googleSearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full border border-[#264653]/20 bg-white px-2.5 py-1 font-semibold text-[#264653]"
+          >
+            <Search className="h-3 w-3" />
+            <span>Search Web</span>
+          </a>
+        )}
+
+        <a
+          href={mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 rounded-full border border-[#264653]/20 bg-white px-2.5 py-1 font-semibold text-[#264653]"
+        >
+          <MapPin className="h-3 w-3 text-[#FB8500]" />
+          <span>{lead.googleMapsUrl ? "Open Maps" : "Find on Maps"}</span>
+        </a>
+
+        {lead.instagramUrl ? (
+          <a
+            href={lead.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-[#FB8500]/15 px-2.5 py-1 font-semibold text-[#c86600]"
+          >
+            <InstagramIcon className="h-3 w-3 text-[#FB8500]" />
+            <span>Open IG</span>
+          </a>
+        ) : (
+          <a
+            href={`https://www.google.com/search?q=site:instagram.com+${q}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-[#5C6B73]"
+          >
+            <InstagramIcon className="h-3 w-3" />
+            <span>Find IG</span>
+          </a>
+        )}
+
+        {lead.facebookUrl ? (
+          <a
+            href={lead.facebookUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-[#264653]/10 px-2.5 py-1 font-semibold text-[#264653]"
+          >
+            <FacebookIcon className="h-3 w-3 text-[#264653]" />
+            <span>Open FB</span>
+          </a>
+        ) : (
+          <a
+            href={`https://www.google.com/search?q=site:facebook.com+${q}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-[#5C6B73]"
+          >
+            <FacebookIcon className="h-3 w-3" />
+            <span>Find FB</span>
+          </a>
+        )}
+      </div>
+
+      {/* Primary Action Row */}
+      <div className="flex items-center gap-2">
         <a
           href={`tel:${lead.phone.replace(/\s+/g, "")}`}
           className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FB8500] px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e07600] active:scale-[0.98]"
@@ -67,57 +151,9 @@ export function LeadCard({
           <span>Call</span>
         </a>
 
-        {hasWebsite && lead.websiteUrl && (
-          <a
-            href={lead.websiteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
-            aria-label="Open Website"
-          >
-            <Globe className="h-4 w-4" />
-          </a>
-        )}
-
-        {hasInstagram && lead.instagramUrl && (
-          <a
-            href={lead.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
-            aria-label="Open Instagram"
-          >
-            <InstagramIcon className="h-4 w-4" />
-          </a>
-        )}
-
-        {hasFacebook && lead.facebookUrl && (
-          <a
-            href={lead.facebookUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
-            aria-label="Open Facebook"
-          >
-            <FacebookIcon className="h-4 w-4" />
-          </a>
-        )}
-
-        {hasMaps && lead.googleMapsUrl && (
-          <a
-            href={lead.googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-3 py-2 text-xs font-semibold text-[#264653]"
-            aria-label="Open Google Maps"
-          >
-            <MapPin className="h-4 w-4" />
-          </a>
-        )}
-
         <Link
           href={`${detailBasePath}/${lead.id}`}
-          className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-[#264653] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1e3742]"
+          className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-[#264653] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3742]"
         >
           <span>Open</span>
           <ChevronRight className="h-4 w-4" />
