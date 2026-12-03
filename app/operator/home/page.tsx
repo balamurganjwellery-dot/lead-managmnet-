@@ -73,30 +73,35 @@ export default function OperatorHomePage() {
       value: s?.assignedLeads ?? 0,
       icon: Briefcase,
       accent: "text-[#264653]",
+      href: "/operator/my-leads",
     },
     {
       label: "Calls Today",
       value: s?.todaysCalls ?? 0,
       icon: PhoneCall,
       accent: "text-[#FB8500]",
+      href: "/operator/calls",
     },
     {
       label: "Interested",
       value: s?.interestedLeads ?? 0,
       icon: Sparkles,
       accent: "text-[#FB8500]",
+      href: "/operator/my-leads?filter=INTERESTED",
     },
     {
       label: "Pending Follow-ups",
       value: s?.pendingFollowUps ?? 0,
       icon: CalendarClock,
       accent: "text-amber-600",
+      href: "/operator/follow-ups",
     },
     {
       label: "Meetings Scheduled",
       value: s?.meetingsScheduled ?? 0,
       icon: Handshake,
       accent: "text-emerald-600",
+      href: "/operator/my-leads?filter=MEETING_SCHEDULED",
     },
   ];
 
@@ -123,9 +128,10 @@ export default function OperatorHomePage() {
           {stats.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <Card
+              <Link
                 key={item.label}
-                className={`p-3.5 ${idx === 4 ? "col-span-2 flex items-center justify-between" : ""}`}
+                href={item.href}
+                className={`rounded-2xl border border-[#264653]/10 bg-white p-3.5 shadow-xs transition-all hover:border-[#FB8500]/60 active:scale-[0.98] ${idx === 4 ? "col-span-2 flex items-center justify-between" : "block"}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-[#5C6B73]">
@@ -138,7 +144,7 @@ export default function OperatorHomePage() {
                 >
                   {loading ? "—" : item.value}
                 </p>
-              </Card>
+              </Link>
             );
           })}
         </section>

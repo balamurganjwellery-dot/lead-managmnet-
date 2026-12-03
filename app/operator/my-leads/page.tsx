@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { OperatorBottomNav } from "@/components/mobile/bottom-nav";
@@ -17,6 +18,7 @@ type FilterOption =
   | "NO_WEBSITE"
   | "INTERESTED"
   | "FOLLOW_UP"
+  | "MEETING_SCHEDULED"
   | "NEW";
 
 const FILTERS: { key: FilterOption; label: string }[] = [
@@ -25,14 +27,20 @@ const FILTERS: { key: FilterOption; label: string }[] = [
   { key: "NEW", label: "New" },
   { key: "INTERESTED", label: "Interested" },
   { key: "FOLLOW_UP", label: "Follow-up" },
+  { key: "MEETING_SCHEDULED", label: "Meetings" },
 ];
 
-export default function OperatorMyLeadsPage() {
+function OperatorMyLeadsContent() {
   const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const urlFilter = searchParams.get("filter") as FilterOption | null;
+  const initialFilter: FilterOption =
+    urlFilter && FILTERS.some((f) => f.key === urlFilter) ? urlFilter : "ALL";
+
   const [leads, setLeads] = useState<LeadDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState<FilterOption>("ALL");
+  const [activeFilter, setActiveFilter] = useState<FilterOption>(initialFilter);
   const [addOpen, setAddOpen] = useState(false);
 
   const fetchMyLeads = useCallback(async () => {
@@ -77,6 +85,8 @@ export default function OperatorMyLeadsPage() {
       if (activeFilter === "INTERESTED")
         return lead.leadStatus === "INTERESTED";
       if (activeFilter === "FOLLOW_UP") return lead.leadStatus === "FOLLOW_UP";
+      if (activeFilter === "MEETING_SCHEDULED")
+        return lead.leadStatus === "MEETING_SCHEDULED";
       return true;
     });
   }, [leads, query, activeFilter]);
@@ -171,5 +181,19 @@ export default function OperatorMyLeadsPage() {
 
       <OperatorBottomNav />
     </div>
+  );
+}
+
+export default function OperatorMyLeadsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center bg-[#FEFAE0] text-sm font-semibold text-[#264653]">
+          Loading leads...
+        </div>
+      }
+    >
+      <OperatorMyLeadsContent />
+    </Suspense>
   );
 }
