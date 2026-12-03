@@ -29,12 +29,15 @@ interface ResearchLeadRow {
   leadStatus: string;
 }
 
+type ResearchFilter = "ALL" | "WEBSITE_LIVE" | "NO_WEBSITE" | "SOCIAL_URL";
+
 export default function FounderResearchPage() {
   const [leads, setLeads] = useState<ResearchLeadRow[]>([]);
   const [searchConfigured, setSearchConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
   const [runningBatch, setRunningBatch] = useState(false);
   const [activeLeadId, setActiveLeadId] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<ResearchFilter>("ALL");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,6 +163,19 @@ export default function FounderResearchPage() {
     (l) => Boolean(l.instagramUrl) || Boolean(l.facebookUrl)
   ).length;
 
+  const filteredLeads = leads.filter((l) => {
+    if (activeFilter === "WEBSITE_LIVE") return l.websiteStatus === "FOUND";
+    if (activeFilter === "NO_WEBSITE")
+      return !l.websiteUrl || l.websiteStatus === "NOT_FOUND";
+    if (activeFilter === "SOCIAL_URL")
+      return Boolean(l.instagramUrl) || Boolean(l.facebookUrl);
+    return true;
+  });
+
+  const toggleFilter = (next: ResearchFilter) => {
+    setActiveFilter((prev) => (prev === next ? "ALL" : next));
+  };
+
   return (
     <div className="flex min-h-dvh flex-col bg-[#FEFAE0]">
       <MobileHeader
@@ -169,29 +185,75 @@ export default function FounderResearchPage() {
       />
 
       <main className="flex-1 space-y-4 px-4 pt-4 pb-safe">
-        {/* Summary Stats */}
+        {/* Clickable Summary Filter Cards */}
         <div className="grid grid-cols-3 gap-2">
-          <Card className="p-3 text-center">
+          <button
+            type="button"
+            onClick={() => toggleFilter("WEBSITE_LIVE")}
+            className={`rounded-2xl border bg-white p-3 text-center shadow-xs transition-all active:scale-[0.98] cursor-pointer ${
+              activeFilter === "WEBSITE_LIVE"
+                ? "border-emerald-600 ring-2 ring-emerald-500/30"
+                : "border-[#264653]/10 hover:border-emerald-500/50"
+            }`}
+          >
             <p className="text-[10px] font-bold text-[#5C6B73]">
               Website Live
             </p>
             <p className="text-xl font-extrabold text-emerald-700">
               {foundCount}
             </p>
-          </Card>
-          <Card className="p-3 text-center">
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleFilter("NO_WEBSITE")}
+            className={`rounded-2xl border bg-white p-3 text-center shadow-xs transition-all active:scale-[0.98] cursor-pointer ${
+              activeFilter === "NO_WEBSITE"
+                ? "border-red-600 ring-2 ring-red-500/30"
+                : "border-[#264653]/10 hover:border-red-500/50"
+            }`}
+          >
             <p className="text-[10px] font-bold text-[#5C6B73]">No Website</p>
             <p className="text-xl font-extrabold text-red-600">
               {noWebsiteCount}
             </p>
-          </Card>
-          <Card className="p-3 text-center">
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleFilter("SOCIAL_URL")}
+            className={`rounded-2xl border bg-white p-3 text-center shadow-xs transition-all active:scale-[0.98] cursor-pointer ${
+              activeFilter === "SOCIAL_URL"
+                ? "border-[#FB8500] ring-2 ring-[#FB8500]/30"
+                : "border-[#264653]/10 hover:border-[#FB8500]/50"
+            }`}
+          >
             <p className="text-[10px] font-bold text-[#5C6B73]">Social URL</p>
             <p className="text-xl font-extrabold text-[#FB8500]">
               {socialCount}
             </p>
-          </Card>
+          </button>
         </div>
+
+        {activeFilter !== "ALL" && (
+          <div className="flex items-center justify-between rounded-xl bg-[#264653] px-3 py-2 text-xs text-white">
+            <span className="font-semibold">
+              Showing {filteredLeads.length} lead(s) ·{" "}
+              {activeFilter === "WEBSITE_LIVE"
+                ? "Website Live"
+                : activeFilter === "NO_WEBSITE"
+                  ? "No Website"
+                  : "Social URL"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveFilter("ALL")}
+              className="font-bold text-[#FB8500] hover:underline"
+            >
+              Show All
+            </button>
+          </div>
+        )}
 
         {/* Live Website Checker Tool */}
         <Card className="p-4 space-y-3">
@@ -279,13 +341,15 @@ export default function FounderResearchPage() {
           <Card className="p-5 text-center text-xs text-[#5C6B73]">
             Loading leads...
           </Card>
-        ) : leads.length === 0 ? (
+        ) : filteredLeads.length === 0 ? (
           <Card className="p-5 text-center text-xs text-[#5C6B73]">
-            No leads yet. Upload Excel or add a manual lead first.
+            {leads.length === 0
+              ? "No leads yet. Upload Excel or add a manual lead first."
+              : "No leads match this filter."}
           </Card>
         ) : (
           <div className="space-y-2.5">
-            {leads.map((lead) => (
+            {filteredLeads.map((lead) => (
               <Card key={lead.id} className="p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -315,14 +379,38 @@ export default function FounderResearchPage() {
                 )}
 
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-[#1D2930]">
-                    <InstagramIcon className="h-3 w-3 text-[#FB8500]" />
-                    {lead.instagramUrl ? "Found (Review)" : "Not Found"}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-[#1D2930]">
-                    <FacebookIcon className="h-3 w-3 text-[#264653]" />
-                    {lead.facebookUrl ? "Found (Review)" : "Not Found"}
-                  </span>
+                  {lead.instagramUrl ? (
+                    <a
+                      href={lead.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#FB8500]/15 px-2.5 py-0.5 font-semibold text-[#c86600] hover:underline"
+                    >
+                      <InstagramIcon className="h-3 w-3 text-[#FB8500]" />
+                      <span>Open Instagram</span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-[#5C6B73]">
+                      <InstagramIcon className="h-3 w-3" />
+                      <span>Not Found</span>
+                    </span>
+                  )}
+                  {lead.facebookUrl ? (
+                    <a
+                      href={lead.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#264653]/10 px-2.5 py-0.5 font-semibold text-[#264653] hover:underline"
+                    >
+                      <FacebookIcon className="h-3 w-3 text-[#264653]" />
+                      <span>Open Facebook</span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-[#5C6B73]">
+                      <FacebookIcon className="h-3 w-3" />
+                      <span>Not Found</span>
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
