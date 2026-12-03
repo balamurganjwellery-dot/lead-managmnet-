@@ -19,6 +19,7 @@ export async function GET() {
         city: leads.city,
         websiteUrl: leads.websiteUrl,
         websiteStatus: leads.websiteStatus,
+        googleMapsUrl: leads.googleMapsUrl,
         instagramUrl: leads.instagramUrl,
         facebookUrl: leads.facebookUrl,
         leadStatus: leads.leadStatus,

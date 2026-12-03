@@ -21,30 +21,38 @@ export async function verifyWebsiteAvailability(
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  const timer = setTimeout(() => controller.abort(), 7000);
+
+  const headers = {
+    "User-Agent":
+      "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  };
 
   try {
     let res = await fetch(url, {
       method: "HEAD",
       redirect: "follow",
       signal: controller.signal,
-      headers: {
-        "User-Agent": "ZNS-Lead-Tracker-Verifier/1.0",
-      },
+      headers,
     });
 
-    if (res.status === 405 || res.status === 403) {
+    if (res.status === 405 || res.status === 403 || res.status === 400) {
       res = await fetch(url, {
         method: "GET",
         redirect: "follow",
         signal: controller.signal,
-        headers: {
-          "User-Agent": "ZNS-Lead-Tracker-Verifier/1.0",
-        },
+        headers,
       });
     }
 
-    if (res.ok || (res.status >= 300 && res.status < 400)) {
+    // 2xx, 3xx, or 403/429 WAF challenge means the website host is live
+    if (
+      res.ok ||
+      (res.status >= 300 && res.status < 400) ||
+      res.status === 403 ||
+      res.status === 429
+    ) {
       return {
         reachable: true,
         statusCode: res.status,

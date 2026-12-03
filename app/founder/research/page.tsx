@@ -9,6 +9,9 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
+  MapPin,
+  Search,
+  Pencil,
 } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { FounderBottomNav } from "@/components/mobile/bottom-nav";
@@ -24,6 +27,7 @@ interface ResearchLeadRow {
   city: string;
   websiteUrl: string | null;
   websiteStatus: string;
+  googleMapsUrl: string | null;
   instagramUrl: string | null;
   facebookUrl: string | null;
   leadStatus: string;
@@ -50,6 +54,14 @@ export default function FounderResearchPage() {
     websiteStatus: string;
     finalUrl?: string;
   } | null>(null);
+
+  // Inline link editor per lead
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editWeb, setEditWeb] = useState("");
+  const [editMaps, setEditMaps] = useState("");
+  const [editIg, setEditIg] = useState("");
+  const [editFb, setEditFb] = useState("");
+  const [savingLinks, setSavingLinks] = useState(false);
 
   const loadResearch = useCallback(async () => {
     try {
@@ -155,6 +167,41 @@ export default function FounderResearchPage() {
     }
   };
 
+  const openEditor = (lead: ResearchLeadRow) => {
+    if (editingId === lead.id) {
+      setEditingId(null);
+      return;
+    }
+    setEditingId(lead.id);
+    setEditWeb(lead.websiteUrl || "");
+    setEditMaps(lead.googleMapsUrl || "");
+    setEditIg(lead.instagramUrl || "");
+    setEditFb(lead.facebookUrl || "");
+  };
+
+  const saveLeadLinks = async (leadId: string) => {
+    setSavingLinks(true);
+    try {
+      const res = await fetch(`/api/leads/${leadId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          websiteUrl: editWeb,
+          googleMapsUrl: editMaps,
+          instagramUrl: editIg,
+          facebookUrl: editFb,
+        }),
+      });
+      if (res.ok) {
+        setEditingId(null);
+        setFeedback("Links saved to database!");
+        await loadResearch();
+      }
+    } finally {
+      setSavingLinks(false);
+    }
+  };
+
   const foundCount = leads.filter((l) => l.websiteStatus === "FOUND").length;
   const noWebsiteCount = leads.filter(
     (l) => !l.websiteUrl || l.websiteStatus === "NOT_FOUND"
@@ -179,8 +226,8 @@ export default function FounderResearchPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-[#FEFAE0]">
       <MobileHeader
-        title="Website & Lead Search"
-        subtitle="Live HTTP Check & Social Discovery"
+        title="Website & Maps Search"
+        subtitle="Google Maps, Website & Social Lookup"
         backHref="/founder/dashboard"
       />
 
@@ -293,8 +340,8 @@ export default function FounderResearchPage() {
 
         {!searchConfigured && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <strong>Website verification is live.</strong> To enable automatic
-            web &amp; Instagram/Facebook discovery for leads without URLs, add{" "}
+            <strong>Manual Google &amp; Maps Search is ready below.</strong>{" "}
+            To also enable 1-tap automatic discovery, add{" "}
             <code>GEMINI_API_KEY</code> or <code>SERPER_API_KEY</code> in
             Netlify Environment Variables.
           </div>
@@ -332,7 +379,7 @@ export default function FounderResearchPage() {
             onClick={() => runResearch("discover_all")}
           >
             <SearchCheck className="h-4 w-4" />
-            {runningBatch ? "Searching..." : "Discover Socials"}
+            {runningBatch ? "Searching..." : "Auto Discover"}
           </Button>
         </div>
 
@@ -349,92 +396,183 @@ export default function FounderResearchPage() {
           </Card>
         ) : (
           <div className="space-y-2.5">
-            {filteredLeads.map((lead) => (
-              <Card key={lead.id} className="p-3.5 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/operator/my-leads/${lead.id}`}
-                      className="block truncate text-sm font-bold text-[#1D2930]"
-                    >
-                      {lead.businessName}
-                    </Link>
-                    <p className="truncate text-[11px] text-[#5C6B73]">
-                      {lead.businessCategory} · {lead.city}
-                    </p>
+            {filteredLeads.map((lead) => {
+              const q = encodeURIComponent(
+                `${lead.businessName} ${lead.city || ""}`.trim()
+              );
+              const googleSearchUrl = `https://www.google.com/search?q=${q}`;
+              const mapsSearchUrl =
+                lead.googleMapsUrl ||
+                `https://www.google.com/maps/search/?api=1&query=${q}`;
+
+              return (
+                <Card key={lead.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/operator/my-leads/${lead.id}`}
+                        className="block truncate text-sm font-bold text-[#1D2930]"
+                      >
+                        {lead.businessName}
+                      </Link>
+                      <p className="truncate text-[11px] text-[#5C6B73]">
+                        {[lead.businessCategory, lead.city]
+                          .filter(Boolean)
+                          .join(" · ") || "Business"}
+                      </p>
+                    </div>
+                    <VerificationBadge status={lead.websiteStatus} />
                   </div>
-                  <VerificationBadge status={lead.websiteStatus} />
-                </div>
 
-                {lead.websiteUrl && (
-                  <a
-                    href={lead.websiteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 truncate text-xs font-medium text-[#264653] hover:underline"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{lead.websiteUrl}</span>
-                  </a>
-                )}
-
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  {lead.instagramUrl ? (
+                  {lead.websiteUrl && (
                     <a
-                      href={lead.instagramUrl}
+                      href={lead.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full bg-[#FB8500]/15 px-2.5 py-0.5 font-semibold text-[#c86600] hover:underline"
+                      className="flex items-center gap-1.5 truncate text-xs font-medium text-[#264653] hover:underline"
                     >
-                      <InstagramIcon className="h-3 w-3 text-[#FB8500]" />
-                      <span>Open Instagram</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{lead.websiteUrl}</span>
                     </a>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-[#5C6B73]">
-                      <InstagramIcon className="h-3 w-3" />
-                      <span>Not Found</span>
-                    </span>
                   )}
-                  {lead.facebookUrl ? (
+
+                  {/* 1-Tap Search Links (Always work!) */}
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
                     <a
-                      href={lead.facebookUrl}
+                      href={googleSearchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full bg-[#264653]/10 px-2.5 py-0.5 font-semibold text-[#264653] hover:underline"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#264653]/20 bg-white px-2.5 py-1 font-semibold text-[#264653]"
                     >
-                      <FacebookIcon className="h-3 w-3 text-[#264653]" />
-                      <span>Open Facebook</span>
+                      <Search className="h-3 w-3" />
+                      <span>Search Web</span>
                     </a>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-[#5C6B73]">
-                      <FacebookIcon className="h-3 w-3" />
-                      <span>Not Found</span>
-                    </span>
-                  )}
-                </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={activeLeadId === lead.id}
-                    onClick={() => runResearch("verify_website", lead.id)}
-                  >
-                    Verify Website
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={activeLeadId === lead.id}
-                    onClick={() => runResearch("discover_all", lead.id)}
-                  >
-                    Search Socials
-                  </Button>
-                </div>
-              </Card>
-            ))}
+                    <a
+                      href={mapsSearchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#264653]/20 bg-white px-2.5 py-1 font-semibold text-[#264653]"
+                    >
+                      <MapPin className="h-3 w-3 text-[#FB8500]" />
+                      <span>{lead.googleMapsUrl ? "Open Maps" : "Find on Maps"}</span>
+                    </a>
+
+                    {lead.instagramUrl ? (
+                      <a
+                        href={lead.instagramUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#FB8500]/15 px-2.5 py-1 font-semibold text-[#c86600]"
+                      >
+                        <InstagramIcon className="h-3 w-3 text-[#FB8500]" />
+                        <span>Open IG</span>
+                      </a>
+                    ) : (
+                      <a
+                        href={`https://www.google.com/search?q=site:instagram.com+${q}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-[#5C6B73]"
+                      >
+                        <InstagramIcon className="h-3 w-3" />
+                        <span>Find IG</span>
+                      </a>
+                    )}
+
+                    {lead.facebookUrl ? (
+                      <a
+                        href={lead.facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#264653]/10 px-2.5 py-1 font-semibold text-[#264653]"
+                      >
+                        <FacebookIcon className="h-3 w-3 text-[#264653]" />
+                        <span>Open FB</span>
+                      </a>
+                    ) : (
+                      <a
+                        href={`https://www.google.com/search?q=site:facebook.com+${q}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-[#5C6B73]"
+                      >
+                        <FacebookIcon className="h-3 w-3" />
+                        <span>Find FB</span>
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={activeLeadId === lead.id}
+                      onClick={() => runResearch("verify_website", lead.id)}
+                    >
+                      Verify Website
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openEditor(lead)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      {editingId === lead.id ? "Close" : "Save URLs"}
+                    </Button>
+                  </div>
+
+                  {editingId === lead.id && (
+                    <div className="space-y-2 rounded-xl border border-[#264653]/15 bg-[#FEFAE0]/70 p-3">
+                      <input
+                        type="text"
+                        inputMode="url"
+                        placeholder="Website URL (optional)"
+                        value={editWeb}
+                        onChange={(e) => setEditWeb(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-[#264653]/20 bg-white px-2.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        inputMode="url"
+                        placeholder="Google Maps URL (optional)"
+                        value={editMaps}
+                        onChange={(e) => setEditMaps(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-[#264653]/20 bg-white px-2.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        inputMode="url"
+                        placeholder="Instagram URL (optional)"
+                        value={editIg}
+                        onChange={(e) => setEditIg(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-[#264653]/20 bg-white px-2.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        inputMode="url"
+                        placeholder="Facebook URL (optional)"
+                        value={editFb}
+                        onChange={(e) => setEditFb(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-[#264653]/20 bg-white px-2.5 text-xs"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        className="w-full"
+                        disabled={savingLinks}
+                        onClick={() => saveLeadLinks(lead.id)}
+                      >
+                        {savingLinks ? "Saving..." : "Save Links"}
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
           </div>
         )}
       </main>

@@ -154,6 +154,27 @@ export async function PATCH(
     if (typeof body.ownerName === "string") {
       fieldUpdates.ownerName = body.ownerName.trim().slice(0, 120) || null;
     }
+    if (typeof body.websiteUrl === "string") {
+      const w = body.websiteUrl.trim();
+      fieldUpdates.websiteUrl = w
+        ? /^https?:\/\//i.test(w)
+          ? w
+          : `https://${w}`
+        : null;
+      fieldUpdates.websiteStatus = fieldUpdates.websiteUrl ? "FOUND" : "NOT_FOUND";
+    }
+    if (typeof body.googleMapsUrl === "string") {
+      const g = body.googleMapsUrl.trim();
+      fieldUpdates.googleMapsUrl = g || null;
+    }
+    if (typeof body.instagramUrl === "string") {
+      const ig = body.instagramUrl.trim();
+      fieldUpdates.instagramUrl = ig || null;
+    }
+    if (typeof body.facebookUrl === "string") {
+      const fb = body.facebookUrl.trim();
+      fieldUpdates.facebookUrl = fb || null;
+    }
 
     if (Object.keys(fieldUpdates).length > 0) {
       await db
