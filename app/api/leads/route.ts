@@ -6,12 +6,9 @@ import {
   leads,
   users,
 } from "@/lib/db/schema";
-import {
-  apiErrorResponse,
-  requireAuth,
-  requireFounder,
-} from "@/lib/auth/guards";
+import { apiErrorResponse, requireAuth } from "@/lib/auth/guards";
 import { createLeadSchema } from "@/lib/validation/schemas";
+import { normalizePhone } from "@/lib/excel/parse-leads";
 
 export async function GET(req: NextRequest) {
   try {
@@ -104,7 +101,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { db, user } = await requireFounder();
+    const { db, user } = await requireAuth();
     const body = await req.json().catch(() => null);
     const parsed = createLeadSchema.safeParse(body);
     if (!parsed.success) {
@@ -114,31 +111,67 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const normalizedNew = normalizePhone(parsed.data.phone);
+    if (normalizedNew.length < 7 || normalizedNew.length > 15) {
+      return NextResponse.json(
+        { error: "Phone number must have 7 to 15 digits." },
+        { status: 400 }
+      );
+    }
+
+    // Prevent duplicate phone numbers
+    const existingPhones = await db.select({ phone: leads.phone }).from(leads);
+    if (existingPhones.some((r) => normalizePhone(r.phone) === normalizedNew)) {
+      return NextResponse.json(
+        { error: "A lead with this phone number already exists." },
+        { status: 409 }
+      );
+    }
+
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
 
-    await db.insert(leads).values({
-      id,
-      businessName: parsed.data.businessName,
-      businessCategory: parsed.data.businessCategory,
-      ownerName: parsed.data.ownerName ?? null,
-      phone: parsed.data.phone,
-      alternatePhone: parsed.data.alternatePhone ?? null,
-      city: parsed.data.city,
-      address: parsed.data.address ?? null,
-      googleMapsUrl: parsed.data.googleMapsUrl ?? null,
-      websiteUrl: parsed.data.websiteUrl ?? null,
-      websiteStatus:
-        parsed.data.websiteStatus ||
-        (parsed.data.websiteUrl ? "FOUND" : "NOT_FOUND"),
-      instagramUrl: parsed.data.instagramUrl ?? null,
-      facebookUrl: parsed.data.facebookUrl ?? null,
-      leadStatus: parsed.data.leadStatus ?? "NEW",
-      priority: parsed.data.priority ?? "MEDIUM",
-      notes: parsed.data.notes ?? null,
-      createdBy: user.id,
-      createdAt: now,
-      updatedAt: now,
+    // Operators automatically get assigned to leads they add; Founders can optionally assign
+    const targetOperatorId =
+      user.role === "OPERATOR"
+        ? user.id
+        : parsed.data.assignToOperatorId || null;
+
+    await db.transaction(async (tx) => {
+      await tx.insert(leads).values({
+        id,
+        businessName: parsed.data.businessName,
+        businessCategory: parsed.data.businessCategory,
+        ownerName: parsed.data.ownerName ?? null,
+        phone: parsed.data.phone,
+        alternatePhone: parsed.data.alternatePhone ?? null,
+        city: parsed.data.city,
+        address: parsed.data.address ?? null,
+        googleMapsUrl: parsed.data.googleMapsUrl ?? null,
+        websiteUrl: parsed.data.websiteUrl ?? null,
+        websiteStatus:
+          parsed.data.websiteStatus ||
+          (parsed.data.websiteUrl ? "FOUND" : "NOT_FOUND"),
+        instagramUrl: parsed.data.instagramUrl ?? null,
+        facebookUrl: parsed.data.facebookUrl ?? null,
+        leadStatus: parsed.data.leadStatus ?? "NEW",
+        priority: parsed.data.priority ?? "MEDIUM",
+        notes: parsed.data.notes ?? null,
+        createdBy: user.id,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      if (targetOperatorId) {
+        await tx.insert(leadAssignments).values({
+          id: crypto.randomUUID(),
+          leadId: id,
+          operatorId: targetOperatorId,
+          assignedBy: user.id,
+          assignedAt: now,
+          isActive: true,
+        });
+      }
     });
 
     return NextResponse.json({ id }, { status: 201 });

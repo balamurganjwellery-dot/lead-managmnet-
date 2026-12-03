@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Plus, Search, X } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { FounderBottomNav } from "@/components/mobile/bottom-nav";
 import { LeadCard } from "@/components/leads/lead-card";
+import { AddLeadModal } from "@/components/leads/add-lead-modal";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   LEAD_STATUS_LABELS,
   LEAD_STATUS_VALUES,
@@ -18,6 +20,22 @@ export default function FounderLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [addOpen, setAddOpen] = useState(false);
+
+  const fetchLeads = useCallback(async () => {
+    const params = new URLSearchParams();
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (search.trim()) params.set("search", search.trim());
+
+    const res = await fetch(`/api/leads?${params.toString()}`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { leads?: LeadDTO[] };
+      setLeads(data.leads ?? []);
+    }
+    setLoading(false);
+  }, [statusFilter, search]);
 
   useEffect(() => {
     let active = true;
@@ -43,29 +61,41 @@ export default function FounderLeadsPage() {
     <div className="flex min-h-dvh flex-col bg-[#FEFAE0]">
       <MobileHeader
         title="All Leads"
-        subtitle={`${leads.length} lead(s) in D1`}
+        subtitle={`${leads.length} lead(s) in database`}
         backHref="/founder/dashboard"
       />
 
       <main className="flex-1 space-y-3.5 px-4 pt-3.5 pb-safe">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search business, category, city, phone..."
-            className="h-11 w-full rounded-xl border border-[#264653]/15 bg-white pl-10 pr-9 text-sm text-[#1D2930] focus:border-[#264653] focus:outline-none"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#5C6B73]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search business, city, phone..."
+              className="h-11 w-full rounded-xl border border-[#264653]/15 bg-white pl-10 pr-9 text-sm text-[#1D2930] focus:border-[#264653] focus:outline-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#5C6B73]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setAddOpen(true)}
+            className="shrink-0 px-3"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add</span>
+          </Button>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -100,13 +130,13 @@ export default function FounderLeadsPage() {
 
         {loading ? (
           <Card className="p-6 text-center text-xs font-semibold text-[#5C6B73]">
-            Loading leads from D1...
+            Loading leads...
           </Card>
         ) : leads.length === 0 ? (
           <Card className="p-6 text-center space-y-1.5">
             <p className="text-sm font-bold text-[#1D2930]">No leads found</p>
             <p className="text-xs text-[#5C6B73]">
-              Upload an Excel file or adjust your filters.
+              Tap &ldquo;+ Add&rdquo; above or upload an Excel file.
             </p>
           </Card>
         ) : (
@@ -124,6 +154,13 @@ export default function FounderLeadsPage() {
           </div>
         )}
       </main>
+
+      <AddLeadModal
+        open={addOpen}
+        isFounder
+        onClose={() => setAddOpen(false)}
+        onCreated={fetchLeads}
+      />
 
       <FounderBottomNav />
     </div>

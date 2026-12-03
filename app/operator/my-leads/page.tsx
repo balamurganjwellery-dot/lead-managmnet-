@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus, Search, X } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { OperatorBottomNav } from "@/components/mobile/bottom-nav";
 import { LeadCard } from "@/components/leads/lead-card";
+import { AddLeadModal } from "@/components/leads/add-lead-modal";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/auth-provider";
 import { LeadDTO } from "@/types";
 import { cn } from "@/lib/utils";
@@ -31,11 +33,23 @@ export default function OperatorMyLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterOption>("ALL");
+  const [addOpen, setAddOpen] = useState(false);
+
+  const fetchMyLeads = useCallback(async () => {
+    const res = await fetch("/api/leads", { cache: "no-store" });
+    if (res.ok) {
+      const data = (await res.json()) as { leads: LeadDTO[] };
+      setLeads(data.leads ?? []);
+    }
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     let active = true;
     fetch("/api/leads", { cache: "no-store" })
-      .then((res) => (res.ok ? (res.json() as Promise<{ leads: LeadDTO[] }>) : { leads: [] }))
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ leads: LeadDTO[] }>) : { leads: [] }
+      )
       .then((data) => {
         if (active) setLeads(data.leads ?? []);
       })
@@ -75,25 +89,37 @@ export default function OperatorMyLeadsPage() {
       />
 
       <main className="flex-1 space-y-3.5 px-4 pt-3.5 pb-safe">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search business, category, area..."
-            className="h-11 w-full rounded-xl border border-[#264653]/15 bg-white pl-10 pr-9 text-sm text-[#1D2930] placeholder:text-[#5C6B73]/70 focus:border-[#264653] focus:outline-none focus:ring-2 focus:ring-[#264653]/20"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#5C6B73]"
-              aria-label="Clear search"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search business, category, area..."
+              className="h-11 w-full rounded-xl border border-[#264653]/15 bg-white pl-10 pr-9 text-sm text-[#1D2930] placeholder:text-[#5C6B73]/70 focus:border-[#264653] focus:outline-none focus:ring-2 focus:ring-[#264653]/20"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#5C6B73]"
+                aria-label="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setAddOpen(true)}
+            className="shrink-0 px-3"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add</span>
+          </Button>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -124,7 +150,7 @@ export default function OperatorMyLeadsPage() {
               No matching leads found
             </p>
             <p className="text-xs text-[#5C6B73]">
-              Try clearing your search or switching filters.
+              Tap &ldquo;+ Add&rdquo; above to add a lead or adjust filters.
             </p>
           </Card>
         ) : (
@@ -135,6 +161,13 @@ export default function OperatorMyLeadsPage() {
           </div>
         )}
       </main>
+
+      <AddLeadModal
+        open={addOpen}
+        isFounder={false}
+        onClose={() => setAddOpen(false)}
+        onCreated={fetchMyLeads}
+      />
 
       <OperatorBottomNav />
     </div>

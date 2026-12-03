@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Briefcase,
@@ -10,10 +10,13 @@ import {
   Handshake,
   Phone,
   ChevronRight,
+  Plus,
 } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { OperatorBottomNav } from "@/components/mobile/bottom-nav";
+import { AddLeadModal } from "@/components/leads/add-lead-modal";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { LeadStatusBadge } from "@/components/ui/badge";
 import { useAuth } from "@/components/providers/auth-provider";
 import { LeadDTO } from "@/types";
@@ -34,11 +37,23 @@ export default function OperatorHomePage() {
   const { user } = useAuth();
   const [data, setData] = useState<OperatorDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const reloadDashboard = useCallback(async () => {
+    const res = await fetch("/api/dashboard/operator", { cache: "no-store" });
+    if (res.ok) {
+      const json = (await res.json()) as OperatorDashboardData;
+      setData(json);
+    }
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     let active = true;
     fetch("/api/dashboard/operator", { cache: "no-store" })
-      .then((res) => (res.ok ? (res.json() as Promise<OperatorDashboardData>) : null))
+      .then((res) =>
+        res.ok ? (res.json() as Promise<OperatorDashboardData>) : null
+      )
       .then((json) => {
         if (active && json) setData(json);
       })
@@ -119,25 +134,37 @@ export default function OperatorHomePage() {
         </section>
 
         <section className="space-y-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#5C6B73]">
               Today&apos;s Lead Queue
             </h2>
-            <Link
-              href="/operator/my-leads"
-              className="text-xs font-bold text-[#FB8500]"
-            >
-              View All ({s?.assignedLeads ?? 0}) →
-            </Link>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setAddOpen(true)}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Lead
+              </Button>
+              <Link
+                href="/operator/my-leads"
+                className="text-xs font-bold text-[#FB8500]"
+              >
+                View All ({s?.assignedLeads ?? 0}) →
+              </Link>
+            </div>
           </div>
 
           {!loading && todayList.length === 0 ? (
-            <Card className="p-6 text-center space-y-1">
+            <Card className="p-6 text-center space-y-2">
               <p className="text-sm font-bold text-[#1D2930]">
                 No leads assigned yet
               </p>
               <p className="text-xs text-[#5C6B73]">
-                New leads assigned by a Founder will appear here.
+                Tap &ldquo;Add Lead&rdquo; above or wait for a Founder to assign
+                leads.
               </p>
             </Card>
           ) : (
@@ -181,6 +208,13 @@ export default function OperatorHomePage() {
           )}
         </section>
       </main>
+
+      <AddLeadModal
+        open={addOpen}
+        isFounder={false}
+        onClose={() => setAddOpen(false)}
+        onCreated={reloadDashboard}
+      />
 
       <OperatorBottomNav />
     </div>

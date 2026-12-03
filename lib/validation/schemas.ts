@@ -40,6 +40,7 @@ export const createLeadSchema = z.object({
   leadStatus: leadStatusSchema.optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
   notes: z.string().trim().max(2000).optional().nullable(),
+  assignToOperatorId: z.string().uuid().optional().nullable(),
 });
 
 export const assignLeadsSchema = z.object({
