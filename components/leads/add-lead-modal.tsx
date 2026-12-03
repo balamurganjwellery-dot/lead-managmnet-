@@ -181,12 +181,10 @@ export function AddLeadModal({
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
               <label className="block text-xs font-bold text-[#1D2930]">
-                Category *
+                Category (optional)
               </label>
               <input
                 type="text"
-                required
-                minLength={2}
                 placeholder="e.g. Dental Clinic"
                 value={businessCategory}
                 onChange={(e) => setBusinessCategory(e.target.value)}
@@ -196,12 +194,10 @@ export function AddLeadModal({
 
             <div className="space-y-1">
               <label className="block text-xs font-bold text-[#1D2930]">
-                Location / City *
+                Location (optional)
               </label>
               <input
                 type="text"
-                required
-                minLength={2}
                 placeholder="e.g. Indiranagar"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}

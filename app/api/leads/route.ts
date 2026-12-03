@@ -141,11 +141,11 @@ export async function POST(req: NextRequest) {
       await tx.insert(leads).values({
         id,
         businessName: parsed.data.businessName,
-        businessCategory: parsed.data.businessCategory,
+        businessCategory: parsed.data.businessCategory || "",
         ownerName: parsed.data.ownerName ?? null,
         phone: parsed.data.phone,
         alternatePhone: parsed.data.alternatePhone ?? null,
-        city: parsed.data.city,
+        city: parsed.data.city || "",
         address: parsed.data.address ?? null,
         googleMapsUrl: parsed.data.googleMapsUrl ?? null,
         websiteUrl: parsed.data.websiteUrl ?? null,

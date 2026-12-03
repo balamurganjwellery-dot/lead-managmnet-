@@ -26,11 +26,11 @@ export const callStatusSchema = z.enum(CALL_STATUS_VALUES);
 
 export const createLeadSchema = z.object({
   businessName: z.string().trim().min(2).max(200),
-  businessCategory: z.string().trim().min(2).max(120),
+  businessCategory: z.string().trim().max(120).optional().nullable(),
   ownerName: z.string().trim().max(120).optional().nullable(),
   phone: z.string().trim().min(7).max(30),
   alternatePhone: z.string().trim().max(30).optional().nullable(),
-  city: z.string().trim().min(2).max(120),
+  city: z.string().trim().max(120).optional().nullable(),
   address: z.string().trim().max(300).optional().nullable(),
   googleMapsUrl: z.string().trim().max(500).optional().nullable(),
   websiteUrl: z.string().trim().max(500).optional().nullable(),

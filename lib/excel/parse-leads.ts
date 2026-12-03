@@ -107,20 +107,6 @@ export function parseExcelBuffer(
   ) {
     missingRequiredColumns.push("Phone Number");
   }
-  if (
-    !headers.some((h) =>
-      ["category", "business category", "business_category"].includes(h)
-    )
-  ) {
-    missingRequiredColumns.push("Category");
-  }
-  if (
-    !headers.some((h) =>
-      ["location", "city", "area"].includes(h)
-    )
-  ) {
-    missingRequiredColumns.push("Location");
-  }
 
   if (missingRequiredColumns.length > 0) {
     return {
@@ -184,26 +170,6 @@ export function parseExcelBuffer(
         businessName,
         phone,
         reason: "Invalid phone number",
-      });
-      return;
-    }
-
-    if (!businessCategory) {
-      invalidRows.push({
-        rowNumber,
-        businessName,
-        phone,
-        reason: "Missing Category",
-      });
-      return;
-    }
-
-    if (!city) {
-      invalidRows.push({
-        rowNumber,
-        businessName,
-        phone,
-        reason: "Missing Location/City",
       });
       return;
     }
