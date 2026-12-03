@@ -58,6 +58,21 @@ function FounderLeadsContent() {
   const [addOpen, setAddOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
+
+  const handleClearAllLeads = async () => {
+    setClearingAll(true);
+    try {
+      const res = await fetch("/api/leads", { method: "DELETE" });
+      if (res.ok) {
+        setLeads([]);
+        setConfirmClearAll(false);
+      }
+    } finally {
+      setClearingAll(false);
+    }
+  };
 
   const handleDeleteLead = async (id: string) => {
     setDeletingId(id);
@@ -258,6 +273,44 @@ function FounderLeadsContent() {
             </div>
           )}
         </div>
+
+        {leads.length > 0 && !loading && (
+          <div className="flex items-center justify-end">
+            {!confirmClearAll ? (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Clear All Leads ({leads.length})</span>
+              </button>
+            ) : (
+              <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 p-2.5 text-xs">
+                <span className="font-bold text-red-800">
+                  Delete ALL {leads.length} leads permanently?
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearAll(false)}
+                    className="font-semibold text-[#5C6B73]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={clearingAll}
+                    onClick={handleClearAllLeads}
+                    className="rounded-lg bg-red-600 px-3 py-1 font-bold text-white"
+                  >
+                    {clearingAll ? "Clearing..." : "Yes, Delete All"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <Card className="p-6 text-center text-xs font-semibold text-[#5C6B73]">

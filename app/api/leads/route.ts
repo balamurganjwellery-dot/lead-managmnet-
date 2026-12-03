@@ -6,7 +6,7 @@ import {
   leads,
   users,
 } from "@/lib/db/schema";
-import { apiErrorResponse, requireAuth } from "@/lib/auth/guards";
+import { apiErrorResponse, requireAuth, requireFounder } from "@/lib/auth/guards";
 import { createLeadSchema } from "@/lib/validation/schemas";
 import { normalizePhone } from "@/lib/excel/parse-leads";
 
@@ -177,6 +177,16 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ id }, { status: 201 });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
+}
+
+export async function DELETE() {
+  try {
+    const { db } = await requireFounder();
+    await db.delete(leads);
+    return NextResponse.json({ ok: true });
   } catch (err) {
     return apiErrorResponse(err);
   }
