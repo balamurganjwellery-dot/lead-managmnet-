@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { leads, socialReviews } from "@/lib/db/schema";
-import { apiErrorResponse, requireFounder } from "@/lib/auth/guards";
+import {
+  apiErrorResponse,
+  requireAuth,
+  requireFounder,
+  requireLeadAccess,
+} from "@/lib/auth/guards";
 import { verifyWebsiteAvailability } from "@/lib/verification/website-check";
 import {
   discoverBusinessPresence,
@@ -38,12 +43,20 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const { db, user } = await requireFounder();
     const body = (await req.json().catch(() => null)) as {
       leadId?: string;
       testUrl?: string;
       mode?: "verify_website" | "discover_all";
     } | null;
+
+    // Operators can verify websites for their own assigned leads; batch/testUrl requires Founder or Auth
+    const { db, user } = body?.leadId
+      ? await requireAuth()
+      : await requireFounder();
+
+    if (body?.leadId) {
+      await requireLeadAccess(db, user, body.leadId);
+    }
 
     // Quick standalone URL check tool
     if (body?.testUrl) {

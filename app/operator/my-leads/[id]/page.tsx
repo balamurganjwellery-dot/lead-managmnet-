@@ -16,6 +16,8 @@ import {
   Sparkles,
   Trash2,
   Pencil,
+  Search,
+  RefreshCw,
 } from "lucide-react";
 import { InstagramIcon, FacebookIcon } from "@/components/ui/social-icons";
 import {
@@ -89,6 +91,10 @@ function BusinessDetailContent() {
   const [editCategory, setEditCategory] = useState("");
   const [editCity, setEditCity] = useState("");
   const [savingInfo, setSavingInfo] = useState(false);
+  const [verifyingSite, setVerifyingSite] = useState(false);
+  const [quickWebsite, setQuickWebsite] = useState("");
+  const [quickMaps, setQuickMaps] = useState("");
+  const [savingQuickLinks, setSavingQuickLinks] = useState(false);
 
   const [detail, setDetail] = useState<LeadDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -249,6 +255,39 @@ function BusinessDetailContent() {
       }
     } finally {
       setSavingInfo(false);
+    }
+  };
+
+  const handleVerifyWebsite = async () => {
+    setVerifyingSite(true);
+    try {
+      await fetch("/api/leads/research", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId: params.id, mode: "verify_website" }),
+      });
+      await loadDetail();
+    } finally {
+      setVerifyingSite(false);
+    }
+  };
+
+  const handleSaveQuickLink = async (field: "websiteUrl" | "googleMapsUrl", value: string) => {
+    if (!value.trim()) return;
+    setSavingQuickLinks(true);
+    try {
+      const res = await fetch(`/api/leads/${params.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: value.trim() }),
+      });
+      if (res.ok) {
+        if (field === "websiteUrl") setQuickWebsite("");
+        if (field === "googleMapsUrl") setQuickMaps("");
+        await loadDetail();
+      }
+    } finally {
+      setSavingQuickLinks(false);
     }
   };
 
@@ -573,29 +612,154 @@ function BusinessDetailContent() {
         {/* TAB 1: DETAILS */}
         {activeTab === "details" && (
           <div className="space-y-3">
+            {/* WEBSITE SEARCH & VERIFICATION */}
             <Card className="p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Globe className="h-4 w-4 text-[#264653]" />
-                  <CardTitle className="text-sm">Website</CardTitle>
+                  <CardTitle className="text-sm">Website Search</CardTitle>
                 </div>
                 <VerificationBadge status={lead.websiteStatus} />
               </div>
 
               {lead.websiteUrl ? (
-                <a
-                  href={lead.websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#264653]/20 bg-[#FEFAE0]/60 text-xs font-bold text-[#264653]"
-                >
-                  <Globe className="h-4 w-4" />
-                  <span>Open Website</span>
-                </a>
+                <div className="space-y-2">
+                  <a
+                    href={lead.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#264653]/20 bg-[#FEFAE0]/60 text-xs font-bold text-[#264653]"
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span>Open Website</span>
+                  </a>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={verifyingSite}
+                      onClick={handleVerifyWebsite}
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${verifyingSite ? "animate-spin" : ""}`}
+                      />
+                      <span>{verifyingSite ? "Checking..." : "Verify Live"}</span>
+                    </Button>
+                    <a
+                      href={`https://www.google.com/search?q=${encodeURIComponent(`${lead.businessName} ${lead.city || ""} website`.trim())}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-[#264653]/20 bg-white px-3 text-xs font-semibold text-[#1D2930]"
+                    >
+                      <Search className="h-3.5 w-3.5" />
+                      <span>Search Google</span>
+                    </a>
+                  </div>
+                </div>
               ) : (
-                <div className="flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs font-bold text-red-700">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>NO WEBSITE FOUND</span>
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>NO WEBSITE FOUND</span>
+                  </div>
+                  <a
+                    href={`https://www.google.com/search?q=${encodeURIComponent(`${lead.businessName} ${lead.city || ""} website`.trim())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#264653]/20 bg-white text-xs font-bold text-[#264653]"
+                  >
+                    <Search className="h-4 w-4 text-[#FB8500]" />
+                    <span>Search Website on Google</span>
+                  </a>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      inputMode="url"
+                      placeholder="Paste found website URL..."
+                      value={quickWebsite}
+                      onChange={(e) => setQuickWebsite(e.target.value)}
+                      className="h-10 flex-1 rounded-xl border border-[#264653]/20 bg-white px-3 text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={savingQuickLinks || !quickWebsite.trim()}
+                      onClick={() => handleSaveQuickLink("websiteUrl", quickWebsite)}
+                    >
+                      Save
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            {/* GOOGLE BUSINESS PROFILE (MAPS LINK) */}
+            <Card className="p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-[#FB8500]" />
+                  <CardTitle className="text-sm">
+                    Google Business Profile
+                  </CardTitle>
+                </div>
+                <VerificationBadge
+                  status={lead.googleMapsUrl ? "FOUND" : "NOT_FOUND"}
+                />
+              </div>
+
+              {lead.googleMapsUrl ? (
+                <div className="space-y-2">
+                  <a
+                    href={lead.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#264653] text-xs font-bold text-white"
+                  >
+                    <MapPin className="h-4 w-4 text-[#FB8500]" />
+                    <span>Open Google Business Profile</span>
+                  </a>
+                  <a
+                    href={`https://www.google.com/search?q=${encodeURIComponent(`${lead.businessName} ${lead.city || ""}`.trim())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#264653]/20 bg-white text-xs font-semibold text-[#264653]"
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                    <span>Search Business Profile on Google</span>
+                  </a>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lead.businessName} ${lead.city || ""} ${lead.phone}`.trim())}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#264653]/20 bg-white text-xs font-bold text-[#264653]"
+                  >
+                    <MapPin className="h-4 w-4 text-[#FB8500]" />
+                    <span>Search Google Business Profile on Maps</span>
+                  </a>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      inputMode="url"
+                      placeholder="Paste Google Maps link..."
+                      value={quickMaps}
+                      onChange={(e) => setQuickMaps(e.target.value)}
+                      className="h-10 flex-1 rounded-xl border border-[#264653]/20 bg-white px-3 text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={savingQuickLinks || !quickMaps.trim()}
+                      onClick={() => handleSaveQuickLink("googleMapsUrl", quickMaps)}
+                    >
+                      Save
+                    </Button>
+                  </div>
                 </div>
               )}
             </Card>
