@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Search, X } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { FounderBottomNav } from "@/components/mobile/bottom-nav";
 import { LeadCard } from "@/components/leads/lead-card";
@@ -16,6 +16,31 @@ import {
 } from "@/types";
 import { cn } from "@/lib/utils";
 
+const PRIMARY_STATUSES = [
+  "NEW",
+  "INTERESTED",
+  "FOLLOW_UP",
+  "MEETING_SCHEDULED",
+  "CONVERTED",
+] as const;
+
+const STATUS_STYLE_MAP: Record<
+  string,
+  { dot: string; active: string }
+> = {
+  NEW: { dot: "bg-[#264653]", active: "bg-[#264653] text-white border-[#264653]" },
+  INTERESTED: { dot: "bg-[#FB8500]", active: "bg-[#FB8500] text-white border-[#FB8500]" },
+  FOLLOW_UP: { dot: "bg-amber-500", active: "bg-amber-600 text-white border-amber-600" },
+  MEETING_SCHEDULED: { dot: "bg-sky-600", active: "bg-sky-700 text-white border-sky-700" },
+  CONVERTED: { dot: "bg-emerald-600", active: "bg-emerald-600 text-white border-emerald-600" },
+  NO_WEBSITE: { dot: "bg-red-500", active: "bg-red-600 text-white border-red-600" },
+  BROKEN_WEBSITE: { dot: "bg-rose-500", active: "bg-rose-600 text-white border-rose-600" },
+  HAS_WEBSITE: { dot: "bg-teal-600", active: "bg-teal-700 text-white border-teal-700" },
+  SOCIAL_MEDIA_ONLY: { dot: "bg-purple-500", active: "bg-purple-600 text-white border-purple-600" },
+  NOT_INTERESTED: { dot: "bg-slate-500", active: "bg-slate-700 text-white border-slate-700" },
+  INVALID_LEAD: { dot: "bg-zinc-400", active: "bg-zinc-600 text-white border-zinc-600" },
+};
+
 function FounderLeadsContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get("status") || "ALL";
@@ -26,6 +51,10 @@ function FounderLeadsContent() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [operatorFilter, setOperatorFilter] = useState<string>(initialOperatorId);
+  const [showAllFilters, setShowAllFilters] = useState(
+    initialStatus !== "ALL" &&
+      !(PRIMARY_STATUSES as readonly string[]).includes(initialStatus)
+  );
   const [addOpen, setAddOpen] = useState(false);
 
   const fetchLeads = useCallback(async () => {
@@ -121,34 +150,98 @@ function FounderLeadsContent() {
           </div>
         )}
 
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setStatusFilter("ALL")}
-            className={cn(
-              "min-h-[32px] rounded-full px-3 py-1 text-xs font-semibold",
-              statusFilter === "ALL"
-                ? "bg-[#264653] text-white"
-                : "border border-[#264653]/15 bg-white text-[#5C6B73]"
-            )}
-          >
-            All
-          </button>
-          {LEAD_STATUS_VALUES.map((st) => (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
-              key={st}
               type="button"
-              onClick={() => setStatusFilter(st)}
+              onClick={() => setStatusFilter("ALL")}
               className={cn(
-                "min-h-[32px] rounded-full px-3 py-1 text-xs font-semibold",
-                statusFilter === st
-                  ? "bg-[#FB8500] text-white"
-                  : "border border-[#264653]/15 bg-white text-[#5C6B73]"
+                "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold transition-all",
+                statusFilter === "ALL"
+                  ? "border-[#264653] bg-[#264653] text-white shadow-xs"
+                  : "border-[#264653]/15 bg-white text-[#1D2930]"
               )}
             >
-              {LEAD_STATUS_LABELS[st]}
+              <span>All</span>
             </button>
-          ))}
+
+            {PRIMARY_STATUSES.map((st) => {
+              const style = STATUS_STYLE_MAP[st] ?? {
+                dot: "bg-[#264653]",
+                active: "bg-[#264653] text-white border-[#264653]",
+              };
+              const isSelected = statusFilter === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={cn(
+                    "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold transition-all",
+                    isSelected
+                      ? `${style.active} shadow-xs`
+                      : "border-[#264653]/15 bg-white text-[#1D2930]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-2 w-2 rounded-full",
+                      isSelected ? "bg-white" : style.dot
+                    )}
+                  />
+                  <span>{LEAD_STATUS_LABELS[st]}</span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => setShowAllFilters((v) => !v)}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-dashed border-[#264653]/30 bg-[#FEFAE0] px-2.5 py-1 text-xs font-bold text-[#264653]"
+            >
+              <span>{showAllFilters ? "Less" : "More"}</span>
+              {showAllFilters ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+
+          {showAllFilters && (
+            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#264653]/10 bg-white/80 p-2.5">
+              {LEAD_STATUS_VALUES.filter(
+                (st) => !(PRIMARY_STATUSES as readonly string[]).includes(st)
+              ).map((st) => {
+                const style = STATUS_STYLE_MAP[st] ?? {
+                  dot: "bg-slate-400",
+                  active: "bg-[#264653] text-white border-[#264653]",
+                };
+                const isSelected = statusFilter === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={cn(
+                      "inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition-all",
+                      isSelected
+                        ? `${style.active} shadow-xs`
+                        : "border-[#264653]/12 bg-white text-[#5C6B73]"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full",
+                        isSelected ? "bg-white" : style.dot
+                      )}
+                    />
+                    <span>{LEAD_STATUS_LABELS[st]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {loading ? (
