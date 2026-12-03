@@ -41,6 +41,20 @@ export function normalizePhone(raw: string): string {
   return digits;
 }
 
+function normalizeOptionalUrl(raw: string): string | null {
+  const val = raw.trim();
+  if (!val) return null;
+  const lower = val.toLowerCase();
+  if (["na", "n/a", "none", "no", "-", "nil", "null"].includes(lower)) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(val)) return val;
+  if (val.includes(".") && !val.includes(" ")) {
+    return `https://${val}`;
+  }
+  return val;
+}
+
 function pickField(
   row: Record<string, unknown>,
   candidates: string[]
@@ -143,15 +157,55 @@ export function parseExcelBuffer(
     const city = pickField(raw, ["Location", "City", "Area"]);
     const ownerName = pickField(raw, ["Owner Name", "owner_name"]) || null;
     const address = pickField(raw, ["Address", "address"]) || null;
-    const websiteUrl =
-      pickField(raw, ["Website URL", "Website", "website_url"]) || null;
-    const googleMapsUrl =
-      pickField(raw, ["Google Maps URL", "Maps URL", "google_maps_url"]) ||
-      null;
-    const instagramUrl =
-      pickField(raw, ["Instagram URL", "Instagram", "instagram_url"]) || null;
-    const facebookUrl =
-      pickField(raw, ["Facebook URL", "Facebook", "facebook_url"]) || null;
+    const websiteUrl = normalizeOptionalUrl(
+      pickField(raw, [
+        "Website URL",
+        "Website",
+        "Website Link",
+        "Business Website",
+        "Web",
+        "Site",
+        "URL",
+        "website_url",
+      ])
+    );
+    const googleMapsUrl = normalizeOptionalUrl(
+      pickField(raw, [
+        "Google Maps URL",
+        "Google Maps",
+        "Google Map",
+        "Google Maps Link",
+        "Google Map Link",
+        "Maps URL",
+        "Map URL",
+        "Map Link",
+        "Maps",
+        "GMB",
+        "GMB URL",
+        "Location Link",
+        "google_maps_url",
+      ])
+    );
+    const instagramUrl = normalizeOptionalUrl(
+      pickField(raw, [
+        "Instagram URL",
+        "Instagram",
+        "Instagram Link",
+        "IG",
+        "IG URL",
+        "instagram_url",
+      ])
+    );
+    const facebookUrl = normalizeOptionalUrl(
+      pickField(raw, [
+        "Facebook URL",
+        "Facebook",
+        "Facebook Link",
+        "FB",
+        "FB URL",
+        "facebook_url",
+      ])
+    );
 
     if (!businessName) {
       invalidRows.push({

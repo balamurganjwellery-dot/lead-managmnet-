@@ -25,6 +25,8 @@ interface PreviewResponse {
     phone: string;
     businessCategory: string;
     city: string;
+    websiteUrl: string | null;
+    googleMapsUrl: string | null;
   }[];
   duplicates: {
     rowNumber: number;
@@ -257,8 +259,17 @@ export default function FounderUploadPage() {
                         {r.businessName}
                       </p>
                       <p className="text-[11px] text-[#5C6B73]">
-                        {r.phone} · {r.businessCategory} · {r.city}
+                        {r.phone}
+                        {r.businessCategory ? ` · ${r.businessCategory}` : ""}
+                        {r.city ? ` · ${r.city}` : ""}
                       </p>
+                      {(r.websiteUrl || r.googleMapsUrl) && (
+                        <p className="mt-0.5 truncate text-[10px] font-semibold text-[#264653]">
+                          {r.websiteUrl ? `Web: ${r.websiteUrl}` : ""}
+                          {r.websiteUrl && r.googleMapsUrl ? " · " : ""}
+                          {r.googleMapsUrl ? "Maps ✓" : ""}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
