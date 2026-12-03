@@ -151,13 +151,11 @@ export function AddLeadModal({
 
           <div className="space-y-1">
             <label className="block text-xs font-bold text-[#1D2930]">
-              Business Name *
+              Business Name (optional)
             </label>
             <input
               type="text"
-              required
-              minLength={2}
-              placeholder="e.g. Sri Lakshmi Dental Care"
+              placeholder="Optional — e.g. Sri Lakshmi Dental Care"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
               className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-sm"

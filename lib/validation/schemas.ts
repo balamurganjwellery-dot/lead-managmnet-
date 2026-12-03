@@ -25,7 +25,7 @@ export const leadStatusSchema = z.enum(LEAD_STATUS_VALUES);
 export const callStatusSchema = z.enum(CALL_STATUS_VALUES);
 
 export const createLeadSchema = z.object({
-  businessName: z.string().trim().min(2).max(200),
+  businessName: z.string().trim().max(200).optional().nullable(),
   businessCategory: z.string().trim().max(120).optional().nullable(),
   ownerName: z.string().trim().max(120).optional().nullable(),
   phone: z.string().trim().min(7).max(30),

@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
     await db.transaction(async (tx) => {
       await tx.insert(leads).values({
         id,
-        businessName: parsed.data.businessName,
+        businessName: parsed.data.businessName?.trim() || parsed.data.phone,
         businessCategory: parsed.data.businessCategory || "",
         ownerName: parsed.data.ownerName ?? null,
         phone: parsed.data.phone,

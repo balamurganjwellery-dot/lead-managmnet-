@@ -127,9 +127,9 @@ export default function FounderUploadPage() {
             <CardTitle className="text-sm">Upload Business Leads</CardTitle>
           </div>
           <p className="text-xs text-[#5C6B73]">
-            Required columns: <strong>Business Name</strong>,{" "}
-            <strong>Phone Number</strong>. Optional: Category, Location, Website
-            URL, Google Maps URL, Instagram URL, Facebook URL.
+            Required column: <strong>Phone Number</strong>. Optional: Business
+            Name, Category, Location, Website URL, Google Maps URL, Instagram
+            URL, Facebook URL.
           </p>
 
           <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#264653]/25 bg-[#FEFAE0]/50 p-4 text-center hover:border-[#FB8500]">

@@ -109,13 +109,6 @@ export function parseExcelBuffer(
   const missingRequiredColumns: string[] = [];
   if (
     !headers.some((h) =>
-      ["business name", "business_name", "name"].includes(h)
-    )
-  ) {
-    missingRequiredColumns.push("Business Name");
-  }
-  if (
-    !headers.some((h) =>
       ["phone number", "phone", "mobile", "contact"].includes(h)
     )
   ) {
@@ -207,26 +200,18 @@ export function parseExcelBuffer(
       ])
     );
 
-    if (!businessName) {
-      invalidRows.push({
-        rowNumber,
-        businessName: "(empty)",
-        phone,
-        reason: "Missing Business Name",
-      });
-      return;
-    }
-
     const normalized = normalizePhone(phone);
     if (normalized.length < 7 || normalized.length > 15) {
       invalidRows.push({
         rowNumber,
-        businessName,
+        businessName: businessName || "(empty)",
         phone,
         reason: "Invalid phone number",
       });
       return;
     }
+
+    const resolvedName = businessName || phone;
 
     if (existingPhones.has(normalized)) {
       duplicateRows.push({
@@ -251,7 +236,7 @@ export function parseExcelBuffer(
     seenInFile.add(normalized);
     validRows.push({
       rowNumber,
-      businessName,
+      businessName: resolvedName,
       phone,
       normalizedPhone: normalized,
       businessCategory,
