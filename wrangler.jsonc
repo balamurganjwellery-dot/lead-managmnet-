@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "zns-lead-tracker-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "fd5ac68c-20a8-4083-babc-4e4017691da6",
       "migrations_dir": "drizzle/migrations"
     }
   ]
