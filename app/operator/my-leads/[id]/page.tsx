@@ -663,8 +663,9 @@ function BusinessDetailContent() {
               </CardTitle>
               <div className="space-y-2">
                 <input
-                  type="url"
-                  placeholder="Instagram profile URL"
+                  type="text"
+                  inputMode="url"
+                  placeholder="Instagram profile URL (optional)"
                   value={igUrl}
                   onChange={(e) => setIgUrl(e.target.value)}
                   className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-xs"
@@ -691,8 +692,9 @@ function BusinessDetailContent() {
 
               <div className="space-y-2 pt-2 border-t border-[#264653]/10">
                 <input
-                  type="url"
-                  placeholder="Facebook page URL"
+                  type="text"
+                  inputMode="url"
+                  placeholder="Facebook page URL (optional)"
                   value={fbUrl}
                   onChange={(e) => setFbUrl(e.target.value)}
                   className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-xs"
@@ -732,8 +734,9 @@ function BusinessDetailContent() {
                 )}
 
                 <input
-                  type="url"
-                  placeholder="Google Maps URL"
+                  type="text"
+                  inputMode="url"
+                  placeholder="Google Maps URL (optional)"
                   value={mapsUrl}
                   onChange={(e) => setMapsUrl(e.target.value)}
                   className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-xs"

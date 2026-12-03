@@ -248,8 +248,9 @@ export function AddLeadModal({
               Website URL (optional)
             </label>
             <input
-              type="url"
-              placeholder="https://..."
+              type="text"
+              inputMode="url"
+              placeholder="Optional — https://example.com"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
               className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-sm"
@@ -261,8 +262,9 @@ export function AddLeadModal({
               Google Maps URL (optional)
             </label>
             <input
-              type="url"
-              placeholder="https://maps.google.com/..."
+              type="text"
+              inputMode="url"
+              placeholder="Optional — https://maps.google.com/..."
               value={googleMapsUrl}
               onChange={(e) => setGoogleMapsUrl(e.target.value)}
               className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-sm"
@@ -272,11 +274,12 @@ export function AddLeadModal({
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
               <label className="block text-xs font-bold text-[#1D2930]">
-                Instagram URL
+                Instagram (optional)
               </label>
               <input
-                type="url"
-                placeholder="https://instagram.com/..."
+                type="text"
+                inputMode="url"
+                placeholder="Optional — URL or @handle"
                 value={instagramUrl}
                 onChange={(e) => setInstagramUrl(e.target.value)}
                 className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-xs"
@@ -284,11 +287,12 @@ export function AddLeadModal({
             </div>
             <div className="space-y-1">
               <label className="block text-xs font-bold text-[#1D2930]">
-                Facebook URL
+                Facebook (optional)
               </label>
               <input
-                type="url"
-                placeholder="https://facebook.com/..."
+                type="text"
+                inputMode="url"
+                placeholder="Optional — URL or page"
                 value={facebookUrl}
                 onChange={(e) => setFacebookUrl(e.target.value)}
                 className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-xs"
