@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronUp, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Search, Trash2, X } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { FounderBottomNav } from "@/components/mobile/bottom-nav";
 import { LeadCard } from "@/components/leads/lead-card";
@@ -56,6 +56,21 @@ function FounderLeadsContent() {
       !(PRIMARY_STATUSES as readonly string[]).includes(initialStatus)
   );
   const [addOpen, setAddOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleDeleteLead = async (id: string) => {
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/leads/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setLeads((prev) => prev.filter((l) => l.id !== id));
+        setConfirmDeleteId(null);
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const fetchLeads = useCallback(async () => {
     const params = new URLSearchParams();
@@ -259,11 +274,41 @@ function FounderLeadsContent() {
           <div className="space-y-3">
             {leads.map((lead) => (
               <div key={lead.id} className="space-y-1">
-                {lead.assignedOperator && (
-                  <p className="px-1 text-[11px] font-semibold text-[#264653]">
-                    Assigned to: {lead.assignedOperator.name}
-                  </p>
-                )}
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[11px] font-semibold text-[#264653]">
+                    {lead.assignedOperator
+                      ? `Assigned to: ${lead.assignedOperator.name}`
+                      : "Unassigned"}
+                  </span>
+                  {confirmDeleteId === lead.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="text-[11px] font-semibold text-[#5C6B73]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === lead.id}
+                        onClick={() => handleDeleteLead(lead.id)}
+                        className="rounded-lg bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white"
+                      >
+                        {deletingId === lead.id ? "..." : "Confirm Delete"}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(lead.id)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:underline"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
                 <LeadCard lead={lead} />
               </div>
             ))}

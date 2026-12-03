@@ -13,6 +13,7 @@ import {
 import {
   apiErrorResponse,
   requireAuth,
+  requireFounder,
   requireLeadAccess,
 } from "@/lib/auth/guards";
 import { leadStatusSchema } from "@/lib/validation/schemas";
@@ -171,6 +172,31 @@ export async function PATCH(
       }
     }
 
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { db } = await requireFounder();
+    const { id } = await context.params;
+
+    const existing = await db
+      .select({ id: leads.id })
+      .from(leads)
+      .where(eq(leads.id, id))
+      .limit(1);
+
+    if (existing.length === 0) {
+      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
+    }
+
+    await db.delete(leads).where(eq(leads.id, id));
     return NextResponse.json({ ok: true });
   } catch (err) {
     return apiErrorResponse(err);
