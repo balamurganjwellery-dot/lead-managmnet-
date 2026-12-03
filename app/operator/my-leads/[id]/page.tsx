@@ -13,8 +13,13 @@ import {
   Clock,
   AlertTriangle,
   AlertCircle,
+  Sparkles,
 } from "lucide-react";
 import { InstagramIcon, FacebookIcon } from "@/components/ui/social-icons";
+import {
+  AIAnalysisDTO,
+  AIAnalysisPanel,
+} from "@/components/leads/ai-analysis-panel";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { OperatorBottomNav } from "@/components/mobile/bottom-nav";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -32,7 +37,7 @@ import {
 } from "@/types";
 import { cn, formatDateShort } from "@/lib/utils";
 
-type DetailTab = "details" | "call" | "review";
+type DetailTab = "details" | "ai" | "call" | "review";
 
 interface LeadDetailPayload {
   lead: LeadDTO;
@@ -78,8 +83,12 @@ function BusinessDetailContent() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<DetailTab>(
-    initialTab === "call" || initialTab === "review" ? initialTab : "details"
+    initialTab === "call" || initialTab === "review" || initialTab === "ai"
+      ? initialTab
+      : "details"
   );
+  const [aiAnalysis, setAiAnalysis] = useState<AIAnalysisDTO | null>(null);
+  const [analyzingAi, setAnalyzingAi] = useState(false);
 
   // Call Update form state
   const [callStatus, setCallStatus] = useState<CallStatusEnum>("ANSWERED");
@@ -169,6 +178,38 @@ function BusinessDetailContent() {
       active = false;
     };
   }, [params.id]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/leads/${params.id}/ai-analysis`, { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ analysis?: AIAnalysisDTO | null }>) : null))
+      .then((json) => {
+        if (active && json?.analysis) setAiAnalysis(json.analysis);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
+
+  const handleRunAIAnalysis = async (force = false) => {
+    setActiveTab("ai");
+    if (aiAnalysis && !force) return;
+    setAnalyzingAi(true);
+    try {
+      const res = await fetch(`/api/leads/${params.id}/ai-analysis`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { analysis?: AIAnalysisDTO };
+        if (json.analysis) setAiAnalysis(json.analysis);
+      }
+    } finally {
+      setAnalyzingAi(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -343,12 +384,30 @@ function BusinessDetailContent() {
               </a>
             )}
           </div>
+
+          <Button
+            type="button"
+            variant="primary"
+            className="w-full"
+            disabled={analyzingAi}
+            onClick={() => handleRunAIAnalysis(false)}
+          >
+            <Sparkles className="h-4 w-4 text-[#FB8500]" />
+            <span>
+              {analyzingAi
+                ? "Analysing with AI..."
+                : aiAnalysis
+                  ? "View AI Analysis & Calling Tips"
+                  : "Analyse with AI"}
+            </span>
+          </Button>
         </Card>
 
-        <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[#264653]/12 bg-white p-1">
+        <div className="grid grid-cols-4 gap-1 rounded-2xl border border-[#264653]/12 bg-white p-1">
           {(
             [
               { key: "details", label: "Details" },
+              { key: "ai", label: "AI & Tips" },
               { key: "call", label: "Call Update" },
               { key: "review", label: "Presence" },
             ] as { key: DetailTab; label: string }[]
@@ -549,7 +608,17 @@ function BusinessDetailContent() {
           </div>
         )}
 
-        {/* TAB 2: CALL UPDATE */}
+        {/* TAB 2: AI ANALYSIS & CALLING TIPS */}
+        {activeTab === "ai" && (
+          <AIAnalysisPanel
+            analysis={aiAnalysis}
+            analyzing={analyzingAi}
+            phone={lead.phone}
+            onRunAnalysis={handleRunAIAnalysis}
+          />
+        )}
+
+        {/* TAB 3: CALL UPDATE */}
         {activeTab === "call" && (
           <Card className="p-4">
             <form onSubmit={handleSaveCall} className="space-y-4">

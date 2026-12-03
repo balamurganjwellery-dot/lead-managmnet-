@@ -259,3 +259,33 @@ export const onlinePresenceReviews = pgTable(
   },
   (table) => [index("online_presence_reviews_lead_idx").on(table.leadId)]
 );
+
+export const aiAnalyses = pgTable(
+  "ai_analyses",
+  {
+    id: text("id").primaryKey(),
+    leadId: text("lead_id")
+      .notNull()
+      .unique()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    websiteSummary: text("website_summary").notNull(),
+    instagramSummary: text("instagram_summary").notNull(),
+    googleProfileSummary: text("google_profile_summary").notNull(),
+    businessOverview: text("business_overview").notNull(),
+    onlinePresence: text("online_presence").notNull(),
+    possibleImprovements: text("possible_improvements").notNull(), // JSON string[]
+    servicesOffered: text("services_offered").notNull(), // JSON string[]
+    tamilScript: text("tamil_script").notNull(),
+    englishScript: text("english_script").notNull(),
+    questions: text("questions").notNull(), // JSON string[]
+    objections: text("objections").notNull(), // JSON {objection, answer}[]
+    whatsappMessage: text("whatsapp_message").notNull(),
+    sourceMode: text("source_mode").notNull().default("public_rules"),
+    createdBy: text("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("ai_analyses_lead_idx").on(table.leadId)]
+);

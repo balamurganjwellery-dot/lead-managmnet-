@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Briefcase,
-  CalendarClock,
-  UserCircle,
+  Sparkles,
+  PhoneCall,
   Users,
   FileSpreadsheet,
   ListFilter,
@@ -22,15 +22,24 @@ interface NavItem {
 }
 
 const OPERATOR_NAV: NavItem[] = [
-  { href: "/operator/home", label: "Home", icon: LayoutDashboard },
   {
     href: "/operator/my-leads",
-    label: "My Leads",
+    label: "Leads",
     icon: Briefcase,
     matchPrefix: "/operator/my-leads",
   },
-  { href: "/operator/follow-ups", label: "Follow-ups", icon: CalendarClock },
-  { href: "/operator/profile", label: "Profile", icon: UserCircle },
+  {
+    href: "/operator/ai-analysis",
+    label: "AI Analysis",
+    icon: Sparkles,
+    matchPrefix: "/operator/ai-analysis",
+  },
+  {
+    href: "/operator/calls",
+    label: "My Calls",
+    icon: PhoneCall,
+    matchPrefix: "/operator/calls",
+  },
 ];
 
 const FOUNDER_NAV: NavItem[] = [
@@ -53,7 +62,12 @@ function BottomNavBar({ items }: { items: NavItem[] }) {
       aria-label="Mobile Navigation"
       className="fixed bottom-0 left-0 right-0 z-40 mx-auto max-w-[430px] border-t border-[#264653]/15 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]"
     >
-      <div className="grid grid-cols-4">
+      <div
+        className={cn(
+          "grid",
+          items.length === 3 ? "grid-cols-3" : "grid-cols-4"
+        )}
+      >
         {items.map((item) => {
           const isActive = item.matchPrefix
             ? pathname.startsWith(item.matchPrefix)
