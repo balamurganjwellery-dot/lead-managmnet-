@@ -141,6 +141,27 @@ export async function PATCH(
     const currentLead = existing[0];
     const now = new Date().toISOString();
 
+    const fieldUpdates: Partial<typeof leads.$inferInsert> = {};
+    if (typeof body.businessName === "string" && body.businessName.trim()) {
+      fieldUpdates.businessName = body.businessName.trim().slice(0, 200);
+    }
+    if (typeof body.businessCategory === "string") {
+      fieldUpdates.businessCategory = body.businessCategory.trim().slice(0, 120);
+    }
+    if (typeof body.city === "string") {
+      fieldUpdates.city = body.city.trim().slice(0, 120);
+    }
+    if (typeof body.ownerName === "string") {
+      fieldUpdates.ownerName = body.ownerName.trim().slice(0, 120) || null;
+    }
+
+    if (Object.keys(fieldUpdates).length > 0) {
+      await db
+        .update(leads)
+        .set({ ...fieldUpdates, updatedAt: now })
+        .where(eq(leads.id, id));
+    }
+
     if (body.leadStatus !== undefined) {
       const parsedStatus = leadStatusSchema.safeParse(body.leadStatus);
       if (!parsedStatus.success) {

@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Sparkles,
   Trash2,
+  Pencil,
 } from "lucide-react";
 import { InstagramIcon, FacebookIcon } from "@/components/ui/social-icons";
 import {
@@ -82,6 +83,13 @@ function BusinessDetailContent() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  // Edit business name / info state
+  const [editingInfo, setEditingInfo] = useState(false);
+  const [editBusinessName, setEditBusinessName] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editCity, setEditCity] = useState("");
+  const [savingInfo, setSavingInfo] = useState(false);
+
   const [detail, setDetail] = useState<LeadDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -128,6 +136,9 @@ function BusinessDetailContent() {
       const json = (await res.json()) as LeadDetailPayload;
       setDetail(json);
       setNewLeadStatus(json.lead.leadStatus);
+      setEditBusinessName(json.lead.businessName || "");
+      setEditCategory(json.lead.businessCategory || "");
+      setEditCity(json.lead.city || "");
       setIgUrl(json.lead.instagramUrl || "");
       setFbUrl(json.lead.facebookUrl || "");
       setMapsUrl(json.lead.googleMapsUrl || "");
@@ -162,6 +173,9 @@ function BusinessDetailContent() {
         if (!active) return;
         setDetail(json);
         setNewLeadStatus(json.lead.leadStatus);
+        setEditBusinessName(json.lead.businessName || "");
+        setEditCategory(json.lead.businessCategory || "");
+        setEditCity(json.lead.city || "");
         setIgUrl(json.lead.instagramUrl || "");
         setFbUrl(json.lead.facebookUrl || "");
         setMapsUrl(json.lead.googleMapsUrl || "");
@@ -212,6 +226,29 @@ function BusinessDetailContent() {
       }
     } finally {
       setAnalyzingAi(false);
+    }
+  };
+
+  const handleSaveBusinessInfo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editBusinessName.trim()) return;
+    setSavingInfo(true);
+    try {
+      const res = await fetch(`/api/leads/${params.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: editBusinessName.trim(),
+          businessCategory: editCategory.trim(),
+          city: editCity.trim(),
+        }),
+      });
+      if (res.ok) {
+        setEditingInfo(false);
+        await loadDetail();
+      }
+    } finally {
+      setSavingInfo(false);
     }
   };
 
@@ -379,7 +416,56 @@ function BusinessDetailContent() {
                 )}
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setEditingInfo((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#264653]/20 bg-white px-2.5 py-1.5 text-xs font-bold text-[#264653]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>{editingInfo ? "Close" : "Edit Name"}</span>
+            </button>
           </div>
+
+          {editingInfo && (
+            <form
+              onSubmit={handleSaveBusinessInfo}
+              className="space-y-2.5 rounded-xl border border-[#264653]/15 bg-[#FEFAE0]/70 p-3"
+            >
+              <input
+                type="text"
+                required
+                placeholder="Business Name"
+                value={editBusinessName}
+                onChange={(e) => setEditBusinessName(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#264653]/20 bg-white px-3 text-sm font-semibold"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Category (optional)"
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-[#264653]/20 bg-white px-2.5 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Location (optional)"
+                  value={editCity}
+                  onChange={(e) => setEditCity(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-[#264653]/20 bg-white px-2.5 text-xs"
+                />
+              </div>
+              <Button
+                type="submit"
+                size="sm"
+                variant="secondary"
+                className="w-full"
+                disabled={savingInfo}
+              >
+                {savingInfo ? "Saving..." : "Save Business Name"}
+              </Button>
+            </form>
+          )}
 
           <div className="flex items-center gap-2">
             <a
