@@ -15,9 +15,10 @@
     "cf:deploy": "opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@netlify/database": "^2.0.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "drizzle-orm": "^0.45.4",
+    "drizzle-orm": "^1.0.0-beta.22",
     "lucide-react": "^1.86.0",
     "next": "16.5.0",
     "react": "19.3.1",
@@ -32,7 +33,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "drizzle-kit": "^0.31.11",
+    "drizzle-kit": "^1.0.0-beta.22",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",

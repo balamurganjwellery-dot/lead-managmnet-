@@ -34,9 +34,10 @@ yarn-error.log*
 .env*
 !.env.example
 
-# cloudflare / opennext
+# cloudflare / opennext / netlify
 /.wrangler/
 /.open-next/
+/.netlify/
 
 # vercel
 .vercel

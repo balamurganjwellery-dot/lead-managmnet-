@@ -1,10 +1,11 @@
 import {
-  sqliteTable,
+  pgTable,
   text,
   integer,
+  boolean,
   index,
   uniqueIndex,
-} from "drizzle-orm/sqlite-core";
+} from "drizzle-orm/pg-core";
 
 export const LEAD_STATUS_VALUES = [
   "NEW",
@@ -37,7 +38,7 @@ export type CallStatusEnum = (typeof CALL_STATUS_VALUES)[number];
 export const USER_ROLE_VALUES = ["FOUNDER", "OPERATOR"] as const;
 export type UserRoleEnum = (typeof USER_ROLE_VALUES)[number];
 
-export const users = sqliteTable(
+export const users = pgTable(
   "users",
   {
     id: text("id").primaryKey(),
@@ -46,7 +47,7 @@ export const users = sqliteTable(
     phone: text("phone"),
     passwordHash: text("password_hash").notNull(),
     role: text("role", { enum: USER_ROLE_VALUES }).notNull().default("OPERATOR"),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
@@ -56,7 +57,7 @@ export const users = sqliteTable(
   ]
 );
 
-export const sessions = sqliteTable(
+export const sessions = pgTable(
   "sessions",
   {
     id: text("id").primaryKey(),
@@ -73,7 +74,7 @@ export const sessions = sqliteTable(
   ]
 );
 
-export const loginAttempts = sqliteTable("login_attempts", {
+export const loginAttempts = pgTable("login_attempts", {
   id: text("id").primaryKey(),
   key: text("key").notNull().unique(),
   attempts: integer("attempts").notNull().default(0),
@@ -81,7 +82,7 @@ export const loginAttempts = sqliteTable("login_attempts", {
   updatedAt: text("updated_at").notNull(),
 });
 
-export const leads = sqliteTable(
+export const leads = pgTable(
   "leads",
   {
     id: text("id").primaryKey(),
@@ -115,7 +116,7 @@ export const leads = sqliteTable(
   ]
 );
 
-export const leadAssignments = sqliteTable(
+export const leadAssignments = pgTable(
   "lead_assignments",
   {
     id: text("id").primaryKey(),
@@ -129,7 +130,7 @@ export const leadAssignments = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     assignedAt: text("assigned_at").notNull(),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
   },
   (table) => [
     index("lead_assignments_lead_active_idx").on(table.leadId, table.isActive),
@@ -140,7 +141,7 @@ export const leadAssignments = sqliteTable(
   ]
 );
 
-export const callHistory = sqliteTable(
+export const callHistory = pgTable(
   "call_history",
   {
     id: text("id").primaryKey(),
@@ -162,7 +163,7 @@ export const callHistory = sqliteTable(
   ]
 );
 
-export const leadStatusHistory = sqliteTable(
+export const leadStatusHistory = pgTable(
   "lead_status_history",
   {
     id: text("id").primaryKey(),
@@ -180,7 +181,7 @@ export const leadStatusHistory = sqliteTable(
   (table) => [index("lead_status_history_lead_idx").on(table.leadId)]
 );
 
-export const followUps = sqliteTable(
+export const followUps = pgTable(
   "follow_ups",
   {
     id: text("id").primaryKey(),
@@ -190,7 +191,7 @@ export const followUps = sqliteTable(
     assignedTo: text("assigned_to")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    followUpDate: text("follow_up_date").notNull(), // YYYY-MM-DD
+    followUpDate: text("follow_up_date").notNull(),
     followUpTime: text("follow_up_time"),
     notes: text("notes"),
     status: text("status", { enum: ["PENDING", "COMPLETED", "CANCELLED"] })
@@ -209,7 +210,7 @@ export const followUps = sqliteTable(
   ]
 );
 
-export const socialReviews = sqliteTable(
+export const socialReviews = pgTable(
   "social_reviews",
   {
     id: text("id").primaryKey(),
@@ -236,7 +237,7 @@ export const socialReviews = sqliteTable(
   (table) => [index("social_reviews_lead_idx").on(table.leadId, table.platform)]
 );
 
-export const onlinePresenceReviews = sqliteTable(
+export const onlinePresenceReviews = pgTable(
   "online_presence_reviews",
   {
     id: text("id").primaryKey(),
@@ -244,8 +245,8 @@ export const onlinePresenceReviews = sqliteTable(
       .notNull()
       .references(() => leads.id, { onDelete: "cascade" }),
     googleMapsUrl: text("google_maps_url"),
-    websitePresence: text("website_presence").notNull(), // GOOD | NEEDS_IMPROVEMENT | BROKEN | NO_WEBSITE
-    businessProfileStatus: text("business_profile_status").notNull(), // VERIFIED | UNCLAIMED | NOT_FOUND | NEEDS_UPDATE
+    websitePresence: text("website_presence").notNull(),
+    businessProfileStatus: text("business_profile_status").notNull(),
     reviewNotes: text("review_notes"),
     reviewedBy: text("reviewed_by").references(() => users.id, {
       onDelete: "set null",

@@ -150,12 +150,12 @@ export async function PATCH(
       }
 
       if (parsedStatus.data !== currentLead.leadStatus) {
-        await db.batch([
-          db
+        await db.transaction(async (tx) => {
+          await tx
             .update(leads)
             .set({ leadStatus: parsedStatus.data, updatedAt: now })
-            .where(eq(leads.id, id)),
-          db.insert(leadStatusHistory).values({
+            .where(eq(leads.id, id));
+          await tx.insert(leadStatusHistory).values({
             id: crypto.randomUUID(),
             leadId: id,
             previousStatus: currentLead.leadStatus,
@@ -166,8 +166,8 @@ export async function PATCH(
                 ? body.changeReason.slice(0, 500)
                 : "Status updated",
             changedAt: now,
-          }),
-        ]);
+          });
+        });
       }
     }
 

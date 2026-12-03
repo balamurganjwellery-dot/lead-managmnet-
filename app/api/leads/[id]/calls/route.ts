@@ -44,9 +44,8 @@ export async function POST(
     const now = new Date().toISOString();
     const callId = crypto.randomUUID();
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const statements: any[] = [
-      db.insert(callHistory).values({
+    await db.transaction(async (tx) => {
+      await tx.insert(callHistory).values({
         id: callId,
         leadId,
         operatorId: user.id,
@@ -55,20 +54,19 @@ export async function POST(
         callDuration: parsed.data.callDuration ?? null,
         calledAt: now,
         createdAt: now,
-      }),
-      db
+      });
+
+      await tx
         .update(leads)
         .set({
           leadStatus: parsed.data.newLeadStatus,
           notes: parsed.data.callNotes ?? currentLead.notes,
           updatedAt: now,
         })
-        .where(eq(leads.id, leadId)),
-    ];
+        .where(eq(leads.id, leadId));
 
-    if (parsed.data.newLeadStatus !== currentLead.leadStatus) {
-      statements.push(
-        db.insert(leadStatusHistory).values({
+      if (parsed.data.newLeadStatus !== currentLead.leadStatus) {
+        await tx.insert(leadStatusHistory).values({
           id: crypto.randomUUID(),
           leadId,
           previousStatus: currentLead.leadStatus,
@@ -76,13 +74,11 @@ export async function POST(
           changedBy: user.id,
           changeReason: `Call logged (${parsed.data.callStatus})`,
           changedAt: now,
-        })
-      );
-    }
+        });
+      }
 
-    if (parsed.data.nextFollowUpDate) {
-      statements.push(
-        db.insert(followUps).values({
+      if (parsed.data.nextFollowUpDate) {
+        await tx.insert(followUps).values({
           id: crypto.randomUUID(),
           leadId,
           assignedTo: user.id,
@@ -92,11 +88,9 @@ export async function POST(
           status: "PENDING",
           createdAt: now,
           updatedAt: now,
-        })
-      );
-    }
-
-    await db.batch(statements as [typeof statements[0], ...typeof statements]);
+        });
+      }
+    });
 
     return NextResponse.json({ ok: true, callId }, { status: 201 });
   } catch (err) {

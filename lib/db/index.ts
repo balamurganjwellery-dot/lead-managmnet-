@@ -1,16 +1,18 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { drizzle, type AnyD1Database } from "drizzle-orm/d1";
+import { drizzle } from "drizzle-orm/netlify-db";
 import * as schema from "./schema";
 
-export async function getDb() {
-  const { env } = await getCloudflareContext({ async: true });
-  const dbBinding = (env as { DB?: AnyD1Database }).DB;
-  if (!dbBinding) {
-    throw new Error(
-      "Cloudflare D1 binding 'DB' is missing. Check wrangler.jsonc."
-    );
-  }
-  return drizzle(dbBinding, { schema });
+function createDb() {
+  return drizzle({ schema });
 }
 
-export type AppDb = Awaited<ReturnType<typeof getDb>>;
+type DbInstance = ReturnType<typeof createDb>;
+let cachedDb: DbInstance | null = null;
+
+export async function getDb(): Promise<DbInstance> {
+  if (!cachedDb) {
+    cachedDb = createDb();
+  }
+  return cachedDb;
+}
+
+export type AppDb = DbInstance;

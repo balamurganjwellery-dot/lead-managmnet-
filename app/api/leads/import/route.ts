@@ -70,14 +70,11 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date().toISOString();
-    // Cloudflare D1 allows max 100 bound parameters per SQL statement.
-    // leads has 19 columns -> max 4 rows per insert (76 params), batched atomically.
-    const CHUNK_SIZE = 4;
-    const statements = [];
-    for (let i = 0; i < result.validRows.length; i += CHUNK_SIZE) {
-      const chunk = result.validRows.slice(i, i + CHUNK_SIZE);
-      statements.push(
-        db.insert(leads).values(
+    const CHUNK_SIZE = 50;
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < result.validRows.length; i += CHUNK_SIZE) {
+        const chunk = result.validRows.slice(i, i + CHUNK_SIZE);
+        await tx.insert(leads).values(
           chunk.map((row) => ({
             id: crypto.randomUUID(),
             businessName: row.businessName,
@@ -99,15 +96,9 @@ export async function POST(req: NextRequest) {
             createdAt: now,
             updatedAt: now,
           }))
-        )
-      );
-    }
-
-    if (statements.length > 0) {
-      await db.batch(
-        statements as [(typeof statements)[0], ...(typeof statements)]
-      );
-    }
+        );
+      }
+    });
 
     return NextResponse.json({
       ok: true,
