@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { FounderBottomNav } from "@/components/mobile/bottom-nav";
@@ -15,16 +16,22 @@ import {
 } from "@/types";
 import { cn } from "@/lib/utils";
 
-export default function FounderLeadsPage() {
+function FounderLeadsContent() {
+  const searchParams = useSearchParams();
+  const initialStatus = searchParams.get("status") || "ALL";
+  const initialOperatorId = searchParams.get("operatorId") || "";
+
   const [leads, setLeads] = useState<LeadDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
+  const [operatorFilter, setOperatorFilter] = useState<string>(initialOperatorId);
   const [addOpen, setAddOpen] = useState(false);
 
   const fetchLeads = useCallback(async () => {
     const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (operatorFilter) params.set("operatorId", operatorFilter);
     if (search.trim()) params.set("search", search.trim());
 
     const res = await fetch(`/api/leads?${params.toString()}`, {
@@ -35,12 +42,13 @@ export default function FounderLeadsPage() {
       setLeads(data.leads ?? []);
     }
     setLoading(false);
-  }, [statusFilter, search]);
+  }, [statusFilter, operatorFilter, search]);
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (operatorFilter) params.set("operatorId", operatorFilter);
     if (search.trim()) params.set("search", search.trim());
 
     fetch(`/api/leads?${params.toString()}`, { cache: "no-store" })
@@ -55,7 +63,7 @@ export default function FounderLeadsPage() {
     return () => {
       active = false;
     };
-  }, [statusFilter, search]);
+  }, [statusFilter, operatorFilter, search]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#FEFAE0]">
@@ -97,6 +105,21 @@ export default function FounderLeadsPage() {
             <span>Add</span>
           </Button>
         </div>
+
+        {operatorFilter && (
+          <div className="flex items-center justify-between rounded-xl bg-[#264653] px-3 py-2 text-xs text-white">
+            <span className="font-semibold">
+              Filter: {operatorFilter === "ASSIGNED" ? "Assigned Leads" : operatorFilter}
+            </span>
+            <button
+              type="button"
+              onClick={() => setOperatorFilter("")}
+              className="font-bold text-[#FB8500] hover:underline"
+            >
+              Clear
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-1.5">
           <button
@@ -164,5 +187,19 @@ export default function FounderLeadsPage() {
 
       <FounderBottomNav />
     </div>
+  );
+}
+
+export default function FounderLeadsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center bg-[#FEFAE0] text-sm font-semibold text-[#264653]">
+          Loading leads...
+        </div>
+      }
+    >
+      <FounderLeadsContent />
+    </Suspense>
   );
 }

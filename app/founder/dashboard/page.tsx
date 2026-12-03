@@ -74,14 +74,14 @@ export default function FounderDashboardPage() {
 
   const s = data?.summary;
   const summaryCards = [
-    { label: "Total Leads", value: s?.totalLeads ?? 0, icon: Users, accent: "text-[#264653]" },
-    { label: "Assigned Leads", value: s?.assignedLeads ?? 0, icon: UserPlus, accent: "text-[#264653]" },
-    { label: "Unassigned", value: s?.unassignedLeads ?? 0, icon: Sparkles, accent: "text-[#FB8500]" },
-    { label: "Calls Completed", value: s?.callsCompleted ?? 0, icon: PhoneCall, accent: "text-[#264653]" },
-    { label: "Interested Leads", value: s?.interestedLeads ?? 0, icon: Sparkles, accent: "text-[#FB8500]" },
-    { label: "Follow-ups Due", value: s?.followUpsDue ?? 0, icon: CalendarClock, accent: "text-amber-600" },
-    { label: "Meetings Fixed", value: s?.meetingsScheduled ?? 0, icon: Handshake, accent: "text-[#264653]" },
-    { label: "Converted Leads", value: s?.convertedLeads ?? 0, icon: CheckCircle2, accent: "text-emerald-600" },
+    { label: "Total Leads", value: s?.totalLeads ?? 0, icon: Users, accent: "text-[#264653]", href: "/founder/leads" },
+    { label: "Assigned Leads", value: s?.assignedLeads ?? 0, icon: UserPlus, accent: "text-[#264653]", href: "/founder/leads?operatorId=ASSIGNED" },
+    { label: "Unassigned", value: s?.unassignedLeads ?? 0, icon: Sparkles, accent: "text-[#FB8500]", href: "/founder/assignment" },
+    { label: "Calls Completed", value: s?.callsCompleted ?? 0, icon: PhoneCall, accent: "text-[#264653]", href: "/founder/leads" },
+    { label: "Interested Leads", value: s?.interestedLeads ?? 0, icon: Sparkles, accent: "text-[#FB8500]", href: "/founder/leads?status=INTERESTED" },
+    { label: "Follow-ups Due", value: s?.followUpsDue ?? 0, icon: CalendarClock, accent: "text-amber-600", href: "/founder/leads?status=FOLLOW_UP" },
+    { label: "Meetings Fixed", value: s?.meetingsScheduled ?? 0, icon: Handshake, accent: "text-[#264653]", href: "/founder/leads?status=MEETING_SCHEDULED" },
+    { label: "Converted Leads", value: s?.convertedLeads ?? 0, icon: CheckCircle2, accent: "text-emerald-600", href: "/founder/leads?status=CONVERTED" },
   ];
 
   const quickTools = [
@@ -105,12 +105,16 @@ export default function FounderDashboardPage() {
           </div>
         )}
 
-        {/* 8 Summary Cards in clean 2-col mobile grid */}
+        {/* 8 Clickable Summary Cards in clean 2-col mobile grid */}
         <section aria-label="Lead Summary" className="grid grid-cols-2 gap-2.5">
           {summaryCards.map((item) => {
             const Icon = item.icon;
             return (
-              <Card key={item.label} className="p-3.5 flex flex-col justify-between">
+              <Link
+                key={item.label}
+                href={item.href}
+                className="block rounded-2xl border border-[#264653]/10 bg-white p-3.5 shadow-xs transition-all hover:border-[#FB8500]/60 active:scale-[0.98]"
+              >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-[#5C6B73]">
                     {item.label}
@@ -120,7 +124,7 @@ export default function FounderDashboardPage() {
                 <p className="mt-1.5 text-2xl font-extrabold text-[#1D2930]">
                   {loading ? "—" : item.value}
                 </p>
-              </Card>
+              </Link>
             );
           })}
         </section>

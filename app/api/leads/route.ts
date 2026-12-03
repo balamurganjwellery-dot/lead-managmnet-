@@ -74,6 +74,8 @@ export async function GET(req: NextRequest) {
     } else if (operatorFilter) {
       if (operatorFilter === "UNASSIGNED") {
         result = result.filter((l) => !l.assignedOperator);
+      } else if (operatorFilter === "ASSIGNED") {
+        result = result.filter((l) => Boolean(l.assignedOperator));
       } else {
         result = result.filter((l) => l.assignedOperator?.id === operatorFilter);
       }
