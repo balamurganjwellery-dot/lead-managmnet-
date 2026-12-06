@@ -85,10 +85,12 @@ export default function FounderDashboardPage() {
   ];
 
   const quickTools = [
-    { href: "/founder/upload", label: "Upload Excel", icon: FileSpreadsheet },
-    { href: "/founder/research", label: "Lead Research", icon: SearchCheck },
+    { href: "/founder/generate", label: "Generate Leads", icon: Sparkles },
+    { href: "/founder/campaigns", label: "Campaigns", icon: SearchCheck },
+    { href: "/founder/upload", label: "Excel Import/Export", icon: FileSpreadsheet },
     { href: "/founder/assignment", label: "Assign Leads", icon: GitBranch },
     { href: "/founder/reports", label: "Reports", icon: Download },
+    { href: "/founder/settings", label: "Settings", icon: Users },
   ];
 
   return (

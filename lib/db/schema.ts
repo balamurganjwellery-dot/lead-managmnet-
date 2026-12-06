@@ -93,16 +93,27 @@ export const leads = pgTable(
     phone: text("phone").notNull(),
     alternatePhone: text("alternate_phone"),
     city: text("city").notNull(),
+    state: text("state"),
     address: text("address"),
     googleMapsUrl: text("google_maps_url"),
+    rating: text("rating"),
+    reviewCount: integer("review_count"),
     websiteUrl: text("website_url"),
     websiteStatus: text("website_status").notNull().default("NOT_SEARCHED"),
+    websiteHttpStatus: integer("website_http_status"),
+    websiteTitle: text("website_title"),
+    websiteMetaDescription: text("website_meta_description"),
     instagramUrl: text("instagram_url"),
     facebookUrl: text("facebook_url"),
     leadStatus: text("lead_status", { enum: LEAD_STATUS_VALUES })
       .notNull()
       .default("NEW"),
     priority: text("priority").notNull().default("MEDIUM"),
+    opportunityReason: text("opportunity_reason"),
+    suggestedMessage: text("suggested_message"),
+    sourceUrl: text("source_url"),
+    scrapingStatus: text("scraping_status").default("MANUAL"),
+    campaignId: text("campaign_id"),
     notes: text("notes"),
     createdBy: text("created_by").references(() => users.id, {
       onDelete: "set null",
@@ -114,6 +125,7 @@ export const leads = pgTable(
     index("leads_phone_idx").on(table.phone),
     index("leads_status_idx").on(table.leadStatus),
     index("leads_city_idx").on(table.city),
+    index("leads_campaign_idx").on(table.campaignId),
   ]
 );
 
@@ -325,3 +337,89 @@ export const trustedDevices = pgTable(
     index("trusted_devices_user_idx").on(table.userId),
   ]
 );
+
+export const CAMPAIGN_STATUS_VALUES = [
+  "DRAFT",
+  "QUEUED",
+  "RUNNING",
+  "COMPLETED",
+  "PARTIAL",
+  "FAILED",
+  "STOPPED",
+] as const;
+
+export type CampaignStatusEnum = (typeof CAMPAIGN_STATUS_VALUES)[number];
+
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: text("id").primaryKey(),
+    campaignName: text("campaign_name").notNull(),
+    category: text("category").notNull(),
+    location: text("location").notNull(),
+    state: text("state"),
+    keywords: text("keywords"),
+    targetCount: integer("target_count").notNull().default(50),
+    status: text("status", { enum: CAMPAIGN_STATUS_VALUES })
+      .notNull()
+      .default("QUEUED"),
+    createdBy: text("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("campaigns_status_idx").on(table.status),
+    index("campaigns_location_category_idx").on(table.location, table.category),
+  ]
+);
+
+export const SCRAPING_JOB_STATUS_VALUES = [
+  "QUEUED",
+  "RUNNING",
+  "COMPLETED",
+  "PARTIAL",
+  "FAILED",
+  "STOPPED",
+  "BLOCKED",
+] as const;
+
+export type ScrapingJobStatusEnum =
+  (typeof SCRAPING_JOB_STATUS_VALUES)[number];
+
+export const scrapingJobs = pgTable(
+  "scraping_jobs",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    status: text("status", { enum: SCRAPING_JOB_STATUS_VALUES })
+      .notNull()
+      .default("QUEUED"),
+    totalFound: integer("total_found").notNull().default(0),
+    totalProcessed: integer("total_processed").notNull().default(0),
+    failedCount: integer("failed_count").notNull().default(0),
+    errorMessage: text("error_message"),
+    errorLogs: text("error_logs"), // JSON array of log strings
+    manualMapsUrl: text("manual_maps_url"),
+    startedAt: text("started_at"),
+    completedAt: text("completed_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("scraping_jobs_campaign_idx").on(table.campaignId),
+    index("scraping_jobs_status_idx").on(table.status),
+  ]
+);
+
+export const scraperWorkers = pgTable("scraper_workers", {
+  id: text("id").primaryKey(),
+  workerName: text("worker_name").notNull(),
+  status: text("status").notNull().default("ONLINE"),
+  lastHeartbeatAt: text("last_heartbeat_at").notNull(),
+  capabilities: text("capabilities"),
+  updatedAt: text("updated_at").notNull(),
+});

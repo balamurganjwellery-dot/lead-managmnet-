@@ -285,14 +285,111 @@ export default function FounderUploadPage() {
               onClick={handleConfirmImport}
             >
               {confirming
-                ? "Importing to D1..."
+                ? "Importing..."
                 : `Confirm Import (${preview.validCount} Leads)`}
             </Button>
           </div>
         )}
+
+        {/* Export Actual Database Records to Excel / CSV */}
+        <ExportLeadsCard />
       </main>
 
       <FounderBottomNav />
     </div>
+  );
+}
+
+function ExportLeadsCard() {
+  const [format, setFormat] = useState<"xlsx" | "csv">("xlsx");
+  const [websiteStatus, setWebsiteStatus] = useState("");
+  const [priority, setPriority] = useState("");
+  const [location, setLocation] = useState("");
+  const [leadStatus, setLeadStatus] = useState("");
+
+  const exportUrl = (() => {
+    const params = new URLSearchParams();
+    params.set("format", format);
+    if (websiteStatus) params.set("websiteStatus", websiteStatus);
+    if (priority) params.set("priority", priority);
+    if (location.trim()) params.set("location", location.trim());
+    if (leadStatus) params.set("leadStatus", leadStatus);
+    return `/api/leads/export?${params.toString()}`;
+  })();
+
+  return (
+    <Card className="p-4 space-y-3">
+      <div>
+        <CardTitle>Export Leads (XLSX / CSV)</CardTitle>
+        <p className="mt-1 text-xs text-[#5C6B73]">
+          Downloads actual database records with website analysis, priority,
+          operator assignment, and call status.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 text-xs">
+        <select
+          value={format}
+          onChange={(e) => setFormat(e.target.value as "xlsx" | "csv")}
+          className="h-10 rounded-xl border border-[#264653]/20 bg-white px-2.5"
+        >
+          <option value="xlsx">Excel (.xlsx)</option>
+          <option value="csv">CSV (.csv)</option>
+        </select>
+
+        <input
+          type="text"
+          placeholder="Filter Location (e.g. Erode)"
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          className="h-10 rounded-xl border border-[#264653]/20 bg-white px-2.5"
+        />
+
+        <select
+          value={websiteStatus}
+          onChange={(e) => setWebsiteStatus(e.target.value)}
+          className="h-10 rounded-xl border border-[#264653]/20 bg-white px-2.5"
+        >
+          <option value="">All Website Statuses</option>
+          <option value="NO_WEBSITE">No Website</option>
+          <option value="SOCIAL_ONLY">Social Only</option>
+          <option value="BROKEN_INVALID">Broken / Invalid</option>
+          <option value="HAS_WEBSITE">Has Website</option>
+          <option value="NEEDS_VERIFICATION">Needs Verification</option>
+        </select>
+
+        <select
+          value={priority}
+          onChange={(e) => setPriority(e.target.value)}
+          className="h-10 rounded-xl border border-[#264653]/20 bg-white px-2.5"
+        >
+          <option value="">All Priorities</option>
+          <option value="HIGH">High Priority</option>
+          <option value="MEDIUM">Medium Priority</option>
+          <option value="LOW">Low Priority</option>
+        </select>
+      </div>
+
+      <select
+        value={leadStatus}
+        onChange={(e) => setLeadStatus(e.target.value)}
+        className="h-10 w-full rounded-xl border border-[#264653]/20 bg-white px-2.5 text-xs"
+      >
+        <option value="">All Call Statuses</option>
+        <option value="NEW">New / Not Called</option>
+        <option value="INTERESTED">Interested</option>
+        <option value="FOLLOW_UP">Follow-up</option>
+        <option value="MEETING_SCHEDULED">Meeting Scheduled</option>
+        <option value="CONVERTED">Converted</option>
+        <option value="NOT_INTERESTED">Not Interested</option>
+      </select>
+
+      <a
+        href={exportUrl}
+        className="flex h-11 w-full items-center justify-center rounded-xl bg-[#264653] text-sm font-bold text-white"
+      >
+        Download {format.toUpperCase()} Export
+      </a>
+    </Card>
   );
 }

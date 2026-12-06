@@ -1,0 +1,13 @@
+{
+  "name": "zns-local-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-cost local Playwright Google Maps scraper worker for ZNS Lead Tracker",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.52.0"
+  }
+}
