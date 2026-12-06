@@ -7,7 +7,7 @@ import { requireFounder } from "@/lib/auth/guards";
 
 export async function GET(req: NextRequest) {
   const auth = await requireFounder();
-  if ("error" in auth) return auth.error;
+  if ("error" in auth && auth.error) return auth.error as NextResponse;
 
   const sp = req.nextUrl.searchParams;
   const format = sp.get("format") === "csv" ? "csv" : "xlsx";

@@ -35,7 +35,7 @@ async function isLocalWorkerOnline(db: Awaited<ReturnType<typeof getDb>>) {
 
 export async function GET() {
   const auth = await requireFounder();
-  if ("error" in auth) return auth.error;
+  if ("error" in auth && auth.error) return auth.error as NextResponse;
 
   const db = await getDb();
   const [allCampaigns, allJobs, allLeads, workerConnected] = await Promise.all([
@@ -74,7 +74,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const auth = await requireFounder();
-  if ("error" in auth) return auth.error;
+  if ("error" in auth && auth.error) return auth.error as NextResponse;
 
   const body = await req.json().catch(() => null);
   const parsed = createCampaignSchema.safeParse(body);

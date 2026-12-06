@@ -9,7 +9,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireFounder();
-  if ("error" in auth) return auth.error;
+  if ("error" in auth && auth.error) return auth.error as NextResponse;
 
   const { id } = await context.params;
   const db = await getDb();
