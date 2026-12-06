@@ -46,20 +46,16 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submittingFounder, setSubmittingFounder] = useState(false);
 
-  // Operator OTP state
+  // Operator direct sign-in state
   const [operatorCode, setOperatorCode] = useState("");
   const [operatorPhone, setOperatorPhone] = useState("");
-  const [otpStep, setOtpStep] = useState<"request" | "verify">("request");
-  const [otpCode, setOtpCode] = useState("");
-  const [maskedPhone, setMaskedPhone] = useState("");
   const [trustDevice, setTrustDevice] = useState(true);
   const [submittingOp, setSubmittingOp] = useState(false);
 
   // Forgot Operator ID state
   const [forgotName, setForgotName] = useState("");
   const [forgotPhone, setForgotPhone] = useState("");
-  const [forgotOtp, setForgotOtp] = useState("");
-  const [forgotStep, setForgotStep] = useState<"identity" | "otp" | "found">(
+  const [forgotStep, setForgotStep] = useState<"identity" | "found">(
     "identity"
   );
   const [recoveredCode, setRecoveredCode] = useState("");
@@ -121,52 +117,18 @@ export default function LoginPage() {
     }
   };
 
-  const handleRequestOtp = async (e: React.FormEvent) => {
+  const handleDirectOperatorLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccessMsg(null);
     setSubmittingOp(true);
     try {
-      const res = await fetch("/api/auth/operator/request-otp", {
+      const res = await fetch("/api/auth/operator/direct-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           operatorCode: operatorCode.trim(),
           phone: operatorPhone.trim(),
-        }),
-      });
-      const data = (await res.json()) as {
-        maskedPhone?: string;
-        isTrustedDevice?: boolean;
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(data.error || "Could not send OTP.");
-        return;
-      }
-      setMaskedPhone(data.maskedPhone || "");
-      setOtpStep("verify");
-      setSuccessMsg(
-        `6-digit OTP sent to ${data.maskedPhone || "your registered mobile"}.`
-      );
-    } catch {
-      setError("Network error while requesting OTP.");
-    } finally {
-      setSubmittingOp(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSubmittingOp(true);
-    try {
-      const res = await fetch("/api/auth/operator/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          operatorCode: operatorCode.trim(),
-          otp: otpCode.trim(),
           trustDevice,
           deviceLabel:
             typeof navigator !== "undefined"
@@ -184,7 +146,7 @@ export default function LoginPage() {
         error?: string;
       };
       if (!res.ok || !data.user) {
-        setError(data.error || "Invalid OTP.");
+        setError(data.error || "Invalid Operator ID or mobile number.");
         return;
       }
       await finishLogin({
@@ -194,52 +156,24 @@ export default function LoginPage() {
         trustedDevice: data.trustedDevice,
       });
     } catch {
-      setError("Network error while verifying OTP.");
+      setError("Network error while signing in.");
     } finally {
       setSubmittingOp(false);
     }
   };
 
-  const handleForgotRequest = async (e: React.FormEvent) => {
+  const handleForgotVerifyDirect = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMsg(null);
     setSubmittingForgot(true);
     try {
       const res = await fetch("/api/auth/operator/forgot-id", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "request",
           name: forgotName.trim(),
           phone: forgotPhone.trim(),
-        }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(data.error || "Identity verification failed.");
-        return;
-      }
-      setForgotStep("otp");
-      setSuccessMsg("Verification OTP sent to your registered mobile.");
-    } catch {
-      setError("Network error.");
-    } finally {
-      setSubmittingForgot(false);
-    }
-  };
-
-  const handleForgotVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSubmittingForgot(true);
-    try {
-      const res = await fetch("/api/auth/operator/forgot-id", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "verify",
-          phone: forgotPhone.trim(),
-          otp: forgotOtp.trim(),
         }),
       });
       const data = (await res.json()) as {
@@ -247,7 +181,7 @@ export default function LoginPage() {
         error?: string;
       };
       if (!res.ok || !data.operatorCode) {
-        setError(data.error || "OTP verification failed.");
+        setError(data.error || "Identity verification failed.");
         return;
       }
       setRecoveredCode(data.operatorCode);
@@ -364,16 +298,13 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* 2. OPERATOR ACCESS: OPERATOR ID + MOBILE OTP */}
+        {/* 2. OPERATOR ACCESS: DIRECT OPERATOR ID + REGISTERED MOBILE */}
         {view === "operator" && (
           <Card className="p-5 space-y-4">
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setOtpStep("request");
-                  switchView("welcome");
-                }}
+                onClick={() => switchView("welcome")}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEFAE0] text-[#264653]"
                 aria-label="Back"
               >
@@ -384,132 +315,87 @@ export default function LoginPage() {
                   Operator Sign In
                 </h2>
                 <p className="text-[11px] text-[#5C6B73]">
-                  {otpStep === "request"
-                    ? "Enter your Operator ID & mobile number"
-                    : `Enter OTP sent to ${maskedPhone}`}
+                  Enter your Operator ID &amp; registered mobile number
                 </p>
               </div>
             </div>
 
-            {otpStep === "request" ? (
-              <form onSubmit={handleRequestOtp} className="space-y-3.5">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-[#1D2930]">
-                    Unique Operator ID
-                  </label>
-                  <div className="relative">
-                    <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. ZNS-OP-01"
-                      value={operatorCode}
-                      onChange={(e) =>
-                        setOperatorCode(e.target.value.toUpperCase())
-                      }
-                      className="h-12 w-full rounded-xl border border-[#264653]/20 bg-white pl-10 pr-3 text-sm font-semibold uppercase tracking-wide"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-[#1D2930]">
-                    Registered Mobile Number
-                  </label>
-                  <div className="relative">
-                    <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
-                    <input
-                      type="tel"
-                      required
-                      placeholder="+91 98801 45001"
-                      value={operatorPhone}
-                      onChange={(e) => setOperatorPhone(e.target.value)}
-                      className="h-12 w-full rounded-xl border border-[#264653]/20 bg-white pl-10 pr-3 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  size="lg"
-                  className="w-full"
-                  disabled={submittingOp}
-                >
-                  {submittingOp ? "Sending OTP..." : "Send Mobile OTP"}
-                </Button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForgotStep("identity");
-                    switchView("forgot-id");
-                  }}
-                  className="flex w-full items-center justify-center gap-1.5 pt-1 text-xs font-bold text-[#264653] hover:text-[#FB8500]"
-                >
-                  <HelpCircle className="h-3.5 w-3.5" />
-                  <span>Forgot Operator ID?</span>
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-3.5">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-[#1D2930]">
-                    6-Digit OTP
-                  </label>
+            <form onSubmit={handleDirectOperatorLogin} className="space-y-3.5">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#1D2930]">
+                  Unique Operator ID
+                </label>
+                <div className="relative">
+                  <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
                   <input
                     type="text"
-                    inputMode="numeric"
-                    maxLength={6}
                     required
-                    placeholder="••••••"
-                    value={otpCode}
+                    placeholder="e.g. ZNS-OP-01"
+                    value={operatorCode}
                     onChange={(e) =>
-                      setOtpCode(e.target.value.replace(/\D/g, ""))
+                      setOperatorCode(e.target.value.toUpperCase())
                     }
-                    className="h-14 w-full rounded-xl border border-[#264653]/25 bg-white text-center text-2xl font-extrabold tracking-[0.4em] text-[#264653]"
+                    className="h-12 w-full rounded-xl border border-[#264653]/20 bg-white pl-10 pr-3 text-sm font-semibold uppercase tracking-wide"
                   />
                 </div>
+              </div>
 
-                <label className="flex items-start gap-2.5 rounded-xl bg-[#E6F2E8] p-3 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={trustDevice}
-                    onChange={(e) => setTrustDevice(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#264653]"
-                  />
-                  <div>
-                    <span className="font-bold text-[#264653]">
-                      Trust this mobile device
-                    </span>
-                    <p className="text-[11px] text-[#5C6B73]">
-                      Keep me signed in securely for 30 days on this phone.
-                    </p>
-                  </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#1D2930]">
+                  Registered Mobile Number
                 </label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+91 98801 45001"
+                    value={operatorPhone}
+                    onChange={(e) => setOperatorPhone(e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#264653]/20 bg-white pl-10 pr-3 text-sm"
+                  />
+                </div>
+              </div>
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className="w-full"
-                  disabled={submittingOp || otpCode.length !== 6}
-                >
-                  {submittingOp ? "Verifying..." : "Verify OTP & Sign In"}
-                </Button>
+              <label className="flex items-start gap-2.5 rounded-xl bg-[#E6F2E8] p-3 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={trustDevice}
+                  onChange={(e) => setTrustDevice(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#264653]"
+                />
+                <div>
+                  <span className="font-bold text-[#264653]">
+                    Trust this mobile device
+                  </span>
+                  <p className="text-[11px] text-[#5C6B73]">
+                    Keep me signed in securely for 30 days on this phone.
+                  </p>
+                </div>
+              </label>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtpStep("request");
-                    setOtpCode("");
-                  }}
-                  className="w-full text-center text-xs font-semibold text-[#5C6B73]"
-                >
-                  Change Operator ID or resend OTP
-                </button>
-              </form>
-            )}
+              <Button
+                type="submit"
+                variant="secondary"
+                size="lg"
+                className="w-full"
+                disabled={submittingOp}
+              >
+                {submittingOp ? "Signing In..." : "Sign In"}
+              </Button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotStep("identity");
+                  switchView("forgot-id");
+                }}
+                className="flex w-full items-center justify-center gap-1.5 pt-1 text-xs font-bold text-[#264653] hover:text-[#FB8500]"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span>Forgot Operator ID?</span>
+              </button>
+            </form>
           </Card>
         )}
 
@@ -530,13 +416,13 @@ export default function LoginPage() {
                   Recover Operator ID
                 </h2>
                 <p className="text-[11px] text-[#5C6B73]">
-                  Verify your identity with Name &amp; Mobile OTP
+                  Verify your identity with Name &amp; Registered Mobile
                 </p>
               </div>
             </div>
 
             {forgotStep === "identity" && (
-              <form onSubmit={handleForgotRequest} className="space-y-3.5">
+              <form onSubmit={handleForgotVerifyDirect} className="space-y-3.5">
                 <input
                   type="text"
                   required
@@ -560,33 +446,7 @@ export default function LoginPage() {
                   className="w-full"
                   disabled={submittingForgot}
                 >
-                  {submittingForgot ? "Verifying..." : "Send Verification OTP"}
-                </Button>
-              </form>
-            )}
-
-            {forgotStep === "otp" && (
-              <form onSubmit={handleForgotVerify} className="space-y-3.5">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  placeholder="6-Digit OTP"
-                  value={forgotOtp}
-                  onChange={(e) =>
-                    setForgotOtp(e.target.value.replace(/\D/g, ""))
-                  }
-                  className="h-14 w-full rounded-xl border border-[#264653]/25 bg-white text-center text-2xl font-extrabold tracking-[0.4em]"
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className="w-full"
-                  disabled={submittingForgot || forgotOtp.length !== 6}
-                >
-                  {submittingForgot ? "Checking..." : "Reveal My Operator ID"}
+                  {submittingForgot ? "Checking..." : "Find My Operator ID"}
                 </Button>
               </form>
             )}
@@ -606,7 +466,6 @@ export default function LoginPage() {
                   onClick={() => {
                     setOperatorCode(recoveredCode);
                     setOperatorPhone(forgotPhone);
-                    setOtpStep("request");
                     switchView("operator");
                   }}
                 >

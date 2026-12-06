@@ -1,27 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { otpVerifications, users } from "@/lib/db/schema";
+import { users } from "@/lib/db/schema";
 import { normalizePhone } from "@/lib/excel/parse-leads";
-import { generateOtpCode, hashOtpCode, sendSmsOtp } from "@/lib/auth/otp";
+import {
+  checkRateLimit,
+  clearFailedAttempts,
+  recordFailedAttempt,
+} from "@/lib/auth/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => null)) as {
-      action?: "request" | "verify";
       phone?: string;
       name?: string;
-      otp?: string;
     } | null;
 
-    const action = body?.action || "request";
     const phone = normalizePhone(body?.phone || "");
-    const db = await getDb();
+    const providedName = (body?.name || "").trim().toLowerCase();
 
-    if (phone.length < 7) {
+    if (!providedName || phone.length < 7) {
       return NextResponse.json(
-        { error: "Enter your registered mobile number." },
+        { error: "Enter both your full name and registered mobile number." },
         { status: 400 }
+      );
+    }
+
+    const db = await getDb();
+    const rateKey = `forgot_id:${phone}`;
+    const limit = await checkRateLimit(db, rateKey);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many lookup attempts. Try again in ${limit.retryAfterMinutes} minute(s).`,
+        },
+        { status: 429 }
       );
     }
 
@@ -34,107 +47,15 @@ export async function POST(req: NextRequest) {
       (op) => normalizePhone(op.phone || "") === phone
     );
 
-    if (!matched) {
+    if (!matched || !matched.name.toLowerCase().includes(providedName)) {
+      await recordFailedAttempt(db, rateKey);
       return NextResponse.json(
-        { error: "No active Operator found with this mobile number." },
-        { status: 404 }
-      );
-    }
-
-    if (action === "request") {
-      const providedName = (body?.name || "").trim().toLowerCase();
-      if (
-        !providedName ||
-        !matched.name.toLowerCase().includes(providedName)
-      ) {
-        return NextResponse.json(
-          { error: "Name did not match our records for this mobile number." },
-          { status: 401 }
-        );
-      }
-
-      const otp = generateOtpCode();
-      const otpHash = await hashOtpCode(matched.id, otp);
-      const now = new Date();
-      const expiresAt = new Date(now.getTime() + 5 * 60 * 1000).toISOString();
-
-      await db.insert(otpVerifications).values({
-        id: crypto.randomUUID(),
-        userId: matched.id,
-        purpose: "FORGOT_ID",
-        otpHash,
-        attempts: 0,
-        expiresAt,
-        verifiedAt: null,
-        createdAt: now.toISOString(),
-      });
-
-      const sms = await sendSmsOtp(
-        matched.phone || phone,
-        otp,
-        matched.name
-      );
-      if (!sms.sent) {
-        return NextResponse.json(
-          { error: sms.error || "Unable to send OTP." },
-          { status: 503 }
-        );
-      }
-
-      return NextResponse.json({ ok: true });
-    }
-
-    // Verify OTP and reveal Operator ID
-    const otp = (body?.otp || "").trim();
-    if (!/^\d{6}$/.test(otp)) {
-      return NextResponse.json(
-        { error: "Enter a valid 6-digit OTP." },
-        { status: 400 }
-      );
-    }
-
-    const otpRows = await db
-      .select()
-      .from(otpVerifications)
-      .where(
-        and(
-          eq(otpVerifications.userId, matched.id),
-          eq(otpVerifications.purpose, "FORGOT_ID"),
-          isNull(otpVerifications.verifiedAt)
-        )
-      )
-      .orderBy(desc(otpVerifications.createdAt))
-      .limit(1);
-
-    if (otpRows.length === 0) {
-      return NextResponse.json(
-        { error: "No active OTP found. Request a new one." },
-        { status: 400 }
-      );
-    }
-
-    const record = otpRows[0];
-    const nowIso = new Date().toISOString();
-    if (record.expiresAt <= nowIso) {
-      return NextResponse.json(
-        { error: "OTP expired. Request a new one." },
+        { error: "Name or mobile number did not match our records." },
         { status: 401 }
       );
     }
 
-    const expectedHash = await hashOtpCode(matched.id, otp);
-    if (record.otpHash !== expectedHash) {
-      await db
-        .update(otpVerifications)
-        .set({ attempts: record.attempts + 1 })
-        .where(eq(otpVerifications.id, record.id));
-      return NextResponse.json({ error: "Incorrect OTP." }, { status: 401 });
-    }
-
-    await db
-      .update(otpVerifications)
-      .set({ verifiedAt: nowIso })
-      .where(eq(otpVerifications.id, record.id));
+    await clearFailedAttempts(db, rateKey);
 
     return NextResponse.json({
       ok: true,
@@ -144,7 +65,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("[POST /api/auth/operator/forgot-id]", err);
     return NextResponse.json(
-      { error: "Unable to recover Operator ID." },
+      { error: "Unable to recover Operator ID right now." },
       { status: 500 }
     );
   }
