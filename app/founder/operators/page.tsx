@@ -20,6 +20,7 @@ interface TeamUserRow {
   name: string;
   email: string;
   phone: string | null;
+  operatorCode?: string | null;
   role: "FOUNDER" | "OPERATOR";
   isActive: boolean;
 }
@@ -197,9 +198,12 @@ export default function FounderOperatorsPage() {
                   {op.name}
                 </p>
                 <p className="truncate text-[11px] text-[#5C6B73]">
-                  {op.email}
+                  {op.email} {op.phone ? `· ${op.phone}` : ""}
                 </p>
-                <div className="mt-1">
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {op.operatorCode && (
+                    <Badge variant="primary">{op.operatorCode}</Badge>
+                  )}
                   <Badge variant={op.isActive ? "success" : "danger"}>
                     {op.isActive ? "Active" : "Inactive"}
                   </Badge>

@@ -15,6 +15,7 @@ export interface AuthUser {
   name: string;
   email: string;
   phone: string | null;
+  operatorCode?: string | null;
   role: UserRoleEnum;
   isActive: boolean;
 }

@@ -45,6 +45,7 @@ export const users = pgTable(
     name: text("name").notNull(),
     email: text("email").notNull().unique(),
     phone: text("phone"),
+    operatorCode: text("operator_code").unique(),
     passwordHash: text("password_hash").notNull(),
     role: text("role", { enum: USER_ROLE_VALUES }).notNull().default("OPERATOR"),
     isActive: boolean("is_active").notNull().default(true),
@@ -288,4 +289,39 @@ export const aiAnalyses = pgTable(
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [uniqueIndex("ai_analyses_lead_idx").on(table.leadId)]
+);
+
+export const otpVerifications = pgTable(
+  "otp_verifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: text("purpose", { enum: ["LOGIN", "FORGOT_ID"] }).notNull(),
+    otpHash: text("otp_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: text("expires_at").notNull(),
+    verifiedAt: text("verified_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("otp_verifications_user_idx").on(table.userId, table.purpose)]
+);
+
+export const trustedDevices = pgTable(
+  "trusted_devices",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deviceTokenHash: text("device_token_hash").notNull().unique(),
+    deviceLabel: text("device_label"),
+    lastSeenAt: text("last_seen_at").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("trusted_devices_hash_idx").on(table.deviceTokenHash),
+    index("trusted_devices_user_idx").on(table.userId),
+  ]
 );

@@ -19,11 +19,32 @@ export async function GET() {
         name: users.name,
         email: users.email,
         phone: users.phone,
+        operatorCode: users.operatorCode,
         role: users.role,
         isActive: users.isActive,
         createdAt: users.createdAt,
       })
       .from(users);
+
+    // Backfill operatorCode for any existing operators created before Phase 3
+    let nextNum = 1;
+    const usedCodes = new Set(
+      list.map((u) => u.operatorCode).filter((c): c is string => Boolean(c))
+    );
+    for (const u of list) {
+      if (u.role === "OPERATOR" && !u.operatorCode) {
+        while (usedCodes.has(`ZNS-OP-${String(nextNum).padStart(2, "0")}`)) {
+          nextNum += 1;
+        }
+        const code = `ZNS-OP-${String(nextNum).padStart(2, "0")}`;
+        usedCodes.add(code);
+        u.operatorCode = code;
+        await db
+          .update(users)
+          .set({ operatorCode: code })
+          .where(eq(users.id, u.id));
+      }
+    }
 
     return NextResponse.json({ users: list });
   } catch (err) {
@@ -71,6 +92,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const allOps = await db
+      .select({ operatorCode: users.operatorCode })
+      .from(users)
+      .where(eq(users.role, "OPERATOR"));
+
+    const usedCodes = new Set(
+      allOps.map((o) => o.operatorCode).filter((c): c is string => Boolean(c))
+    );
+    let num = 1;
+    while (usedCodes.has(`ZNS-OP-${String(num).padStart(2, "0")}`)) {
+      num += 1;
+    }
+    const operatorCode = `ZNS-OP-${String(num).padStart(2, "0")}`;
+
     const now = new Date().toISOString();
     const passwordHash = await hashPassword(parsed.data.password);
     const id = crypto.randomUUID();
@@ -81,6 +116,7 @@ export async function POST(req: NextRequest) {
       name: parsed.data.name,
       email,
       phone: parsed.data.phone ?? null,
+      operatorCode,
       passwordHash,
       role: "OPERATOR",
       isActive: true,
@@ -95,6 +131,7 @@ export async function POST(req: NextRequest) {
           name: parsed.data.name,
           email,
           phone: parsed.data.phone ?? null,
+          operatorCode,
           role: "OPERATOR",
           isActive: true,
         },
