@@ -123,15 +123,15 @@ export default function OperatorHomePage() {
         }
       />
 
-      <main className="flex-1 space-y-4 px-4 pt-4 pb-safe">
-        <section aria-label="Today Summary" className="grid grid-cols-2 gap-2.5">
+      <main className="flex-1 space-y-4 md:space-y-6 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-safe md:max-w-7xl md:mx-auto md:w-full">
+        <section aria-label="Today Summary" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4">
           {stats.map((item, idx) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.label}
                 href={item.href}
-                className={`rounded-2xl border border-[#264653]/10 bg-white p-3.5 shadow-xs transition-all hover:border-[#FB8500]/60 active:scale-[0.98] ${idx === 4 ? "col-span-2 flex items-center justify-between" : "block"}`}
+                className={`rounded-2xl border border-[#264653]/10 bg-white p-3.5 shadow-xs transition-all hover:border-[#FB8500]/60 active:scale-[0.98] ${idx === 4 ? "col-span-2 md:col-span-1 flex md:block items-center justify-between" : "block"}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-[#5C6B73]">
@@ -140,7 +140,7 @@ export default function OperatorHomePage() {
                   <Icon className={`h-4 w-4 ${item.accent}`} />
                 </div>
                 <p
-                  className={`text-2xl font-extrabold text-[#1D2930] ${idx === 4 ? "" : "mt-1.5"}`}
+                  className={`text-2xl font-extrabold text-[#1D2930] ${idx === 4 ? "md:mt-1.5" : "mt-1.5"}`}
                 >
                   {loading ? "—" : item.value}
                 </p>
@@ -184,7 +184,7 @@ export default function OperatorHomePage() {
               </p>
             </Card>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 md:gap-4">
               {todayList.map((lead) => (
                 <Card key={lead.id} className="p-3.5 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">

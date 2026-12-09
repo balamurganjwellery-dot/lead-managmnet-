@@ -100,15 +100,15 @@ export default function FounderDashboardPage() {
         subtitle={`${user?.name ?? "Founder"} · Zen Nova Solutions`}
       />
 
-      <main className="flex-1 space-y-4 px-4 pt-4 pb-safe">
+      <main className="flex-1 space-y-4 md:space-y-6 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-safe md:max-w-7xl md:mx-auto md:w-full">
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
 
-        {/* 8 Clickable Summary Cards in clean 2-col mobile grid */}
-        <section aria-label="Lead Summary" className="grid grid-cols-2 gap-2.5">
+        {/* 8 Clickable Summary Cards in clean 2-col mobile grid, 4-col desktop grid */}
+        <section aria-label="Lead Summary" className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
           {summaryCards.map((item) => {
             const Icon = item.icon;
             return (
@@ -136,7 +136,7 @@ export default function FounderDashboardPage() {
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#5C6B73]">
             Founder Actions
           </h2>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 md:gap-3">
             {quickTools.map((tool) => {
               const Icon = tool.icon;
               return (
@@ -183,7 +183,7 @@ export default function FounderDashboardPage() {
               </Link>
             </Card>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 md:gap-4">
               {data?.operatorStats.map((op) => {
                 const initials = op.name
                   .split(" ")

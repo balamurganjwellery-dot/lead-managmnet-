@@ -195,8 +195,8 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col justify-between bg-[#FEFAE0] px-4 py-6">
-      <div className="space-y-5">
+    <main className="flex min-h-dvh flex-col justify-between md:justify-center bg-[#FEFAE0] px-4 py-6">
+      <div className="space-y-5 w-full md:max-w-md md:mx-auto">
         {/* ZNS Brand Header */}
         <div className="pt-3 text-center space-y-2">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#264653] text-white shadow-md">
@@ -257,7 +257,7 @@ export default function LoginPage() {
                       Operator Access
                     </p>
                     <p className="text-xs text-[#5C6B73]">
-                      Sign in with Operator ID + Mobile OTP
+                      Sign in with Operator ID + Registered Mobile
                     </p>
                   </div>
                 </div>

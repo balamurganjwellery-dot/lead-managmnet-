@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import {
   followUps,
   leadAssignments,
   leads,
   users,
 } from "@/lib/db/schema";
-import { apiErrorResponse, requireAuth, requireFounder } from "@/lib/auth/guards";
+import { apiErrorResponse, requireAuth } from "@/lib/auth/guards";
 import { createLeadSchema } from "@/lib/validation/schemas";
 import { normalizePhone } from "@/lib/excel/parse-leads";
 
@@ -184,9 +184,47 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE() {
   try {
-    const { db } = await requireFounder();
-    await db.delete(leads);
-    return NextResponse.json({ ok: true });
+    const { db, user } = await requireAuth();
+
+    if (user.role === "FOUNDER") {
+      await db.delete(leads);
+      return NextResponse.json({ ok: true, scope: "ALL" });
+    }
+
+    // Operator: delete all leads actively assigned to this operator or created by them
+    const assigned = await db
+      .select({ leadId: leadAssignments.leadId })
+      .from(leadAssignments)
+      .where(
+        and(
+          eq(leadAssignments.operatorId, user.id),
+          eq(leadAssignments.isActive, true)
+        )
+      );
+
+    const created = await db
+      .select({ id: leads.id })
+      .from(leads)
+      .where(eq(leads.createdBy, user.id));
+
+    const targetIds = Array.from(
+      new Set([
+        ...assigned.map((a) => a.leadId),
+        ...created.map((c) => c.id),
+      ])
+    );
+
+    if (targetIds.length === 0) {
+      return NextResponse.json({ ok: true, deletedCount: 0 });
+    }
+
+    await db
+      .delete(leads)
+      .where(
+        or(inArray(leads.id, targetIds), eq(leads.createdBy, user.id))
+      );
+
+    return NextResponse.json({ ok: true, deletedCount: targetIds.length });
   } catch (err) {
     return apiErrorResponse(err);
   }

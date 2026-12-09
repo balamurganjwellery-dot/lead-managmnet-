@@ -13,7 +13,6 @@ import {
 import {
   apiErrorResponse,
   requireAuth,
-  requireFounder,
   requireLeadAccess,
 } from "@/lib/auth/guards";
 import { leadStatusSchema } from "@/lib/validation/schemas";
@@ -225,8 +224,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { db } = await requireFounder();
+    const { db, user } = await requireAuth();
     const { id } = await context.params;
+    await requireLeadAccess(db, user, id);
 
     const existing = await db
       .select({ id: leads.id })

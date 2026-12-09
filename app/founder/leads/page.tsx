@@ -1,8 +1,18 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronUp, Plus, Search, Trash2, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Globe,
+  MapPin,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { FounderBottomNav } from "@/components/mobile/bottom-nav";
 import { LeadCard } from "@/components/leads/lead-card";
@@ -132,7 +142,7 @@ function FounderLeadsContent() {
         backHref="/founder/dashboard"
       />
 
-      <main className="flex-1 space-y-3.5 px-4 pt-3.5 pb-safe">
+      <main className="flex-1 space-y-3.5 md:space-y-5 px-4 md:px-6 lg:px-8 pt-3.5 md:pt-6 pb-safe md:max-w-7xl md:mx-auto md:w-full">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6B73]" />
@@ -324,48 +334,172 @@ function FounderLeadsContent() {
             </p>
           </Card>
         ) : (
-          <div className="space-y-3">
-            {leads.map((lead) => (
-              <div key={lead.id} className="space-y-1">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-[11px] font-semibold text-[#264653]">
-                    {lead.assignedOperator
-                      ? `Assigned to: ${lead.assignedOperator.name}`
-                      : "Unassigned"}
-                  </span>
-                  {confirmDeleteId === lead.id ? (
-                    <div className="flex items-center gap-1.5">
+          <>
+            {/* Mobile & Tablet Card List (< 1024px — preserved mobile layout) */}
+            <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 lg:hidden">
+              {leads.map((lead) => (
+                <div key={lead.id} className="space-y-1">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-[11px] font-semibold text-[#264653]">
+                      {lead.assignedOperator
+                        ? `Assigned to: ${lead.assignedOperator.name}`
+                        : "Unassigned"}
+                    </span>
+                    {confirmDeleteId === lead.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="text-[11px] font-semibold text-[#5C6B73]"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === lead.id}
+                          onClick={() => handleDeleteLead(lead.id)}
+                          className="rounded-lg bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white"
+                        >
+                          {deletingId === lead.id ? "..." : "Confirm Delete"}
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="text-[11px] font-semibold text-[#5C6B73]"
+                        onClick={() => setConfirmDeleteId(lead.id)}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:underline"
                       >
-                        Cancel
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
                       </button>
-                      <button
-                        type="button"
-                        disabled={deletingId === lead.id}
-                        onClick={() => handleDeleteLead(lead.id)}
-                        className="rounded-lg bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white"
-                      >
-                        {deletingId === lead.id ? "..." : "Confirm Delete"}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(lead.id)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:underline"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      <span>Delete</span>
-                    </button>
-                  )}
+                    )}
+                  </div>
+                  <LeadCard lead={lead} />
                 </div>
-                <LeadCard lead={lead} />
+              ))}
+            </div>
+
+            {/* Desktop Data Table (>= 1024px) */}
+            <Card className="hidden lg:block overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#264653]/12 bg-[#264653]/5 text-[11px] font-bold uppercase tracking-wider text-[#264653]">
+                    <tr>
+                      <th className="px-4 py-3">Business</th>
+                      <th className="px-4 py-3">Category</th>
+                      <th className="px-4 py-3">Phone</th>
+                      <th className="px-4 py-3">Location</th>
+                      <th className="px-4 py-3">Website</th>
+                      <th className="px-4 py-3">Priority</th>
+                      <th className="px-4 py-3">Operator</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#264653]/10 bg-white">
+                    {leads.map((lead) => (
+                      <tr key={lead.id} className="hover:bg-[#FEFAE0]/40">
+                        <td className="px-4 py-3 font-bold text-[#1D2930]">
+                          <Link
+                            href={`/operator/my-leads/${lead.id}`}
+                            className="hover:text-[#FB8500] hover:underline"
+                          >
+                            {lead.businessName}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 text-[#5C6B73]">
+                          {lead.businessCategory}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#1D2930] whitespace-nowrap">
+                          {lead.phone}
+                        </td>
+                        <td className="px-4 py-3 text-[#5C6B73]">
+                          {lead.city}
+                        </td>
+                        <td className="px-4 py-3">
+                          {lead.websiteUrl ? (
+                            <a
+                              href={lead.websiteUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                            >
+                              <Globe className="h-3.5 w-3.5" />
+                              <span>Website</span>
+                            </a>
+                          ) : (
+                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                              NO WEBSITE
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-[#264653]">
+                          {lead.priority || "MEDIUM"}
+                        </td>
+                        <td className="px-4 py-3 text-[#264653]">
+                          {lead.assignedOperator?.name || (
+                            <span className="text-[#5C6B73]">Unassigned</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-semibold">
+                          {LEAD_STATUS_LABELS[lead.leadStatus]}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            {lead.googleMapsUrl && (
+                              <a
+                                href={lead.googleMapsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-lg border border-[#264653]/15 px-2 py-1 text-[11px] font-semibold text-[#264653] hover:bg-[#FEFAE0]"
+                                title="Open Google Maps"
+                              >
+                                <MapPin className="h-3.5 w-3.5" />
+                              </a>
+                            )}
+                            <Link
+                              href={`/operator/my-leads/${lead.id}`}
+                              className="rounded-lg bg-[#264653] px-2.5 py-1 text-[11px] font-bold text-white"
+                            >
+                              Open
+                            </Link>
+                            {confirmDeleteId === lead.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="text-[11px] text-[#5C6B73]"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={deletingId === lead.id}
+                                  onClick={() => handleDeleteLead(lead.id)}
+                                  className="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-bold text-white"
+                                >
+                                  Confirm
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(lead.id)}
+                                className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100"
+                                title="Delete Lead"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
+            </Card>
+          </>
         )}
       </main>
 
