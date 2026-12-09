@@ -201,6 +201,7 @@ export async function POST(req: NextRequest) {
 
   let insertedCount = 0;
   let duplicateCount = 0;
+  let skippedByFilterCount = 0;
   let failedBatchCount = 0;
 
   if (Array.isArray(body.leads) && body.leads.length > 0) {
@@ -252,6 +253,30 @@ export async function POST(req: NextRequest) {
           instagramUrl: item.instagramUrl,
           facebookUrl: item.facebookUrl,
         });
+
+        const wf = campaign?.websiteFilter || "ALL";
+        const hasWebsite = Boolean(item.websiteUrl) &&
+          crawl.classification !== "NO_WEBSITE" &&
+          crawl.classification !== "SOCIAL_ONLY";
+        const hasSocial = Boolean(
+          item.instagramUrl ||
+            item.facebookUrl ||
+            crawl.socialLinks.instagram ||
+            crawl.socialLinks.facebook
+        );
+
+        if (wf === "NO_WEBSITE" && hasWebsite) {
+          skippedByFilterCount++;
+          continue;
+        }
+        if (wf === "NO_WEBSITE_NO_SOCIAL" && (hasWebsite || hasSocial)) {
+          skippedByFilterCount++;
+          continue;
+        }
+        if (wf === "HAS_WEBSITE" && !hasWebsite) {
+          skippedByFilterCount++;
+          continue;
+        }
 
         const score = scoreLeadOpportunity({
           businessName: name,
@@ -312,9 +337,13 @@ export async function POST(req: NextRequest) {
   if (body.logLine) {
     logs.push(`[${now}] ${body.logLine}`);
   }
-  if (insertedCount > 0 || duplicateCount > 0) {
+  if (insertedCount > 0 || duplicateCount > 0 || skippedByFilterCount > 0) {
     logs.push(
-      `[${now}] Saved ${insertedCount} new lead(s), skipped ${duplicateCount} duplicate(s).`
+      `[${now}] Saved ${insertedCount} new lead(s), skipped ${duplicateCount} duplicate(s)${
+        skippedByFilterCount > 0
+          ? `, filtered out ${skippedByFilterCount} by website preference`
+          : ""
+      }.`
     );
   }
 

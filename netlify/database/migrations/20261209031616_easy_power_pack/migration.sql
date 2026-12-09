@@ -1,0 +1,1 @@
+ALTER TABLE "campaigns" ADD COLUMN "website_filter" text DEFAULT 'ALL' NOT NULL;

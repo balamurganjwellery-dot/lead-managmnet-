@@ -11,6 +11,10 @@ const createCampaignSchema = z.object({
   location: z.string().trim().min(2).max(80),
   state: z.string().trim().max(80).optional().default(""),
   keywords: z.string().trim().max(160).optional().default(""),
+  websiteFilter: z
+    .enum(["ALL", "NO_WEBSITE", "NO_WEBSITE_NO_SOCIAL", "HAS_WEBSITE"])
+    .optional()
+    .default("ALL"),
   targetCount: z.coerce.number().int().min(1).max(200).default(50),
 });
 
@@ -86,8 +90,15 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await getDb();
-  const { campaignName, category, location, state, keywords, targetCount } =
-    parsed.data;
+  const {
+    campaignName,
+    category,
+    location,
+    state,
+    keywords,
+    websiteFilter,
+    targetCount,
+  } = parsed.data;
 
   // Prevent duplicate active campaign execution for same category + location
   const existingActive = await db
@@ -128,6 +139,7 @@ export async function POST(req: NextRequest) {
     location,
     state: state || null,
     keywords: keywords || null,
+    websiteFilter,
     targetCount,
     status: "QUEUED",
     createdBy: auth.user.id,
@@ -161,6 +173,7 @@ export async function POST(req: NextRequest) {
         location,
         state: state || null,
         keywords: keywords || null,
+        websiteFilter,
         targetCount,
         status: "QUEUED",
         createdAt: now,

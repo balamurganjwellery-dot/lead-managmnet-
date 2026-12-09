@@ -39,6 +39,7 @@ interface CampaignItem {
   location: string;
   state: string | null;
   keywords: string | null;
+  websiteFilter?: string;
   targetCount: number;
   status: string;
   savedLeadsCount: number;
@@ -52,6 +53,9 @@ export default function FounderGeneratePage() {
   const [location, setLocation] = useState("");
   const [state, setState] = useState("");
   const [targetCount, setTargetCount] = useState(50);
+  const [websiteFilter, setWebsiteFilter] = useState<
+    "ALL" | "NO_WEBSITE" | "NO_WEBSITE_NO_SOCIAL" | "HAS_WEBSITE"
+  >("ALL");
   const [keywords, setKeywords] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
@@ -122,6 +126,7 @@ export default function FounderGeneratePage() {
           location,
           state,
           targetCount,
+          websiteFilter,
           keywords,
         }),
       });
@@ -297,6 +302,47 @@ export default function FounderGeneratePage() {
                   onChange={(e) => setTargetCount(Number(e.target.value))}
                   className="h-11 w-full rounded-xl border border-[#264653]/20 bg-white px-3 text-sm"
                 />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#1D2930]">
+                Website Preference (Website Irukka / Illaya)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { value: "ALL", label: "All Leads (Both)" },
+                  { value: "NO_WEBSITE", label: "No Website (Illai)" },
+                  {
+                    value: "NO_WEBSITE_NO_SOCIAL",
+                    label: "No Website & No Social",
+                  },
+                  { value: "HAS_WEBSITE", label: "Has Website (Irukku)" },
+                ].map((opt) => {
+                  const selected = websiteFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setWebsiteFilter(
+                          opt.value as
+                            | "ALL"
+                            | "NO_WEBSITE"
+                            | "NO_WEBSITE_NO_SOCIAL"
+                            | "HAS_WEBSITE"
+                        )
+                      }
+                      className={`h-10 rounded-xl border px-2.5 text-xs font-bold transition-all ${
+                        selected
+                          ? "border-[#264653] bg-[#264653] text-white shadow-xs"
+                          : "border-[#264653]/20 bg-white text-[#1D2930] hover:border-[#FB8500]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

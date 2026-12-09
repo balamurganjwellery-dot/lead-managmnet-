@@ -359,6 +359,7 @@ export const campaigns = pgTable(
     location: text("location").notNull(),
     state: text("state"),
     keywords: text("keywords"),
+    websiteFilter: text("website_filter").notNull().default("ALL"),
     targetCount: integer("target_count").notNull().default(50),
     status: text("status", { enum: CAMPAIGN_STATUS_VALUES })
       .notNull()
