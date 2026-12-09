@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
   const priority = sp.get("priority") || "";
   const assignedOperatorId = sp.get("assignedOperatorId") || "";
   const leadStatus = sp.get("leadStatus") || "";
+  const presence = sp.get("presence") || "";
 
   const db = await getDb();
   const [allLeads, assignments, allUsers] = await Promise.all([
@@ -43,6 +44,13 @@ export async function GET(req: NextRequest) {
     if (websiteStatus && l.websiteStatus !== websiteStatus) return false;
     if (priority && l.priority !== priority) return false;
     if (leadStatus && l.leadStatus !== leadStatus) return false;
+    if (
+      presence === "NO_ONLINE_PRESENCE" &&
+      (l.websiteUrl || l.instagramUrl || l.facebookUrl)
+    ) {
+      return false;
+    }
+    if (presence === "NO_WEBSITE" && l.websiteUrl) return false;
     if (assignedOperatorId) {
       const assigned = assignMap.get(l.id);
       if (!assigned || assigned.id !== assignedOperatorId) return false;

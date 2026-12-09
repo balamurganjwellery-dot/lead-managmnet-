@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 type FilterOption =
   | "ALL"
+  | "NO_ONLINE_PRESENCE"
   | "NO_WEBSITE"
   | "INTERESTED"
   | "FOLLOW_UP"
@@ -24,6 +25,7 @@ type FilterOption =
 
 const FILTERS: { key: FilterOption; label: string }[] = [
   { key: "ALL", label: "All" },
+  { key: "NO_ONLINE_PRESENCE", label: "No Web & Social" },
   { key: "NO_WEBSITE", label: "No Website" },
   { key: "NEW", label: "New" },
   { key: "INTERESTED", label: "Interested" },
@@ -111,6 +113,8 @@ function OperatorMyLeadsContent() {
         lead.phone.toLowerCase().includes(q);
 
       if (!matchesQuery) return false;
+      if (activeFilter === "NO_ONLINE_PRESENCE")
+        return !lead.websiteUrl && !lead.instagramUrl && !lead.facebookUrl;
       if (activeFilter === "NO_WEBSITE") return !lead.websiteUrl;
       if (activeFilter === "NEW") return lead.leadStatus === "NEW";
       if (activeFilter === "INTERESTED")

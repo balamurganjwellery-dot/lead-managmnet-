@@ -303,6 +303,7 @@ export default function FounderUploadPage() {
 function ExportLeadsCard() {
   const [format, setFormat] = useState<"xlsx" | "csv">("xlsx");
   const [websiteStatus, setWebsiteStatus] = useState("");
+  const [presence, setPresence] = useState("");
   const [priority, setPriority] = useState("");
   const [location, setLocation] = useState("");
   const [leadStatus, setLeadStatus] = useState("");
@@ -311,6 +312,7 @@ function ExportLeadsCard() {
     const params = new URLSearchParams();
     params.set("format", format);
     if (websiteStatus) params.set("websiteStatus", websiteStatus);
+    if (presence) params.set("presence", presence);
     if (priority) params.set("priority", priority);
     if (location.trim()) params.set("location", location.trim());
     if (leadStatus) params.set("leadStatus", leadStatus);
@@ -370,19 +372,31 @@ function ExportLeadsCard() {
         </select>
       </div>
 
-      <select
-        value={leadStatus}
-        onChange={(e) => setLeadStatus(e.target.value)}
-        className="h-10 w-full rounded-xl border border-[#264653]/20 bg-white px-2.5 text-xs"
-      >
-        <option value="">All Call Statuses</option>
-        <option value="NEW">New / Not Called</option>
-        <option value="INTERESTED">Interested</option>
-        <option value="FOLLOW_UP">Follow-up</option>
-        <option value="MEETING_SCHEDULED">Meeting Scheduled</option>
-        <option value="CONVERTED">Converted</option>
-        <option value="NOT_INTERESTED">Not Interested</option>
-      </select>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <select
+          value={presence}
+          onChange={(e) => setPresence(e.target.value)}
+          className="h-10 rounded-xl border border-[#264653]/20 bg-white px-2.5"
+        >
+          <option value="">Any Online Presence</option>
+          <option value="NO_ONLINE_PRESENCE">No Website &amp; No Social</option>
+          <option value="NO_WEBSITE">No Website Only</option>
+        </select>
+
+        <select
+          value={leadStatus}
+          onChange={(e) => setLeadStatus(e.target.value)}
+          className="h-10 rounded-xl border border-[#264653]/20 bg-white px-2.5"
+        >
+          <option value="">All Call Statuses</option>
+          <option value="NEW">New / Not Called</option>
+          <option value="INTERESTED">Interested</option>
+          <option value="FOLLOW_UP">Follow-up</option>
+          <option value="MEETING_SCHEDULED">Meeting Scheduled</option>
+          <option value="CONVERTED">Converted</option>
+          <option value="NOT_INTERESTED">Not Interested</option>
+        </select>
+      </div>
 
       <a
         href={exportUrl}

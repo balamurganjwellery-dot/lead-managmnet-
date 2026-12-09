@@ -55,12 +55,16 @@ function FounderLeadsContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get("status") || "ALL";
   const initialOperatorId = searchParams.get("operatorId") || "";
+  const initialPresence = searchParams.get("presence") || "";
+  const initialCampaignId = searchParams.get("campaignId") || "";
 
   const [leads, setLeads] = useState<LeadDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [operatorFilter, setOperatorFilter] = useState<string>(initialOperatorId);
+  const [presenceFilter, setPresenceFilter] = useState<string>(initialPresence);
+  const [campaignFilter, setCampaignFilter] = useState<string>(initialCampaignId);
   const [showAllFilters, setShowAllFilters] = useState(
     initialStatus !== "ALL" &&
       !(PRIMARY_STATUSES as readonly string[]).includes(initialStatus)
@@ -101,6 +105,8 @@ function FounderLeadsContent() {
     const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
     if (operatorFilter) params.set("operatorId", operatorFilter);
+    if (presenceFilter) params.set("presence", presenceFilter);
+    if (campaignFilter) params.set("campaignId", campaignFilter);
     if (search.trim()) params.set("search", search.trim());
 
     const res = await fetch(`/api/leads?${params.toString()}`, {
@@ -111,13 +117,15 @@ function FounderLeadsContent() {
       setLeads(data.leads ?? []);
     }
     setLoading(false);
-  }, [statusFilter, operatorFilter, search]);
+  }, [statusFilter, operatorFilter, presenceFilter, campaignFilter, search]);
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
     if (operatorFilter) params.set("operatorId", operatorFilter);
+    if (presenceFilter) params.set("presence", presenceFilter);
+    if (campaignFilter) params.set("campaignId", campaignFilter);
     if (search.trim()) params.set("search", search.trim());
 
     fetch(`/api/leads?${params.toString()}`, { cache: "no-store" })
@@ -132,7 +140,7 @@ function FounderLeadsContent() {
     return () => {
       active = false;
     };
-  }, [statusFilter, operatorFilter, search]);
+  }, [statusFilter, operatorFilter, presenceFilter, campaignFilter, search]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#FEFAE0]">
@@ -194,15 +202,42 @@ function FounderLeadsContent() {
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setStatusFilter("ALL")}
+              onClick={() => {
+                setStatusFilter("ALL");
+                setPresenceFilter("");
+                setCampaignFilter("");
+              }}
               className={cn(
                 "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold transition-all",
-                statusFilter === "ALL"
+                statusFilter === "ALL" && !presenceFilter
                   ? "border-[#264653] bg-[#264653] text-white shadow-xs"
                   : "border-[#264653]/15 bg-white text-[#1D2930]"
               )}
             >
               <span>All</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setPresenceFilter((p) =>
+                  p === "NO_ONLINE_PRESENCE" ? "" : "NO_ONLINE_PRESENCE"
+                )
+              }
+              className={cn(
+                "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold transition-all",
+                presenceFilter === "NO_ONLINE_PRESENCE"
+                  ? "border-red-600 bg-red-600 text-white shadow-xs"
+                  : "border-red-200 bg-red-50 text-red-700"
+              )}
+            >
+              <span
+                className={cn(
+                  "h-2 w-2 rounded-full",
+                  presenceFilter === "NO_ONLINE_PRESENCE" ? "bg-white" : "bg-red-600"
+                )}
+              />
+              <span>No Website &amp; No Social</span>
             </button>
 
             {PRIMARY_STATUSES.map((st) => {

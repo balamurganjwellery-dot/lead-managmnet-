@@ -16,6 +16,8 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const statusFilter = searchParams.get("status");
     const operatorFilter = searchParams.get("operatorId");
+    const presenceFilter = searchParams.get("presence");
+    const campaignFilter = searchParams.get("campaignId");
     const search = (searchParams.get("search") || "").trim().toLowerCase();
 
     const allLeads = await db
@@ -83,6 +85,18 @@ export async function GET(req: NextRequest) {
 
     if (statusFilter && statusFilter !== "ALL") {
       result = result.filter((l) => l.leadStatus === statusFilter);
+    }
+
+    if (campaignFilter) {
+      result = result.filter((l) => l.campaignId === campaignFilter);
+    }
+
+    if (presenceFilter === "NO_ONLINE_PRESENCE") {
+      result = result.filter(
+        (l) => !l.websiteUrl && !l.instagramUrl && !l.facebookUrl
+      );
+    } else if (presenceFilter === "NO_WEBSITE") {
+      result = result.filter((l) => !l.websiteUrl);
     }
 
     if (search) {
