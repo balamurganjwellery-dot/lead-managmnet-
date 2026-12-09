@@ -291,7 +291,7 @@ export async function POST(req: NextRequest) {
 
         const now = new Date().toISOString();
         await db.insert(leads).values({
-          id: `lead_${crypto.randomUUID()}`,
+          id: crypto.randomUUID(),
           businessName: name,
           businessCategory:
             item.category || campaign?.category || "Local Business",

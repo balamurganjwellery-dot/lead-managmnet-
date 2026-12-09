@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { CALL_STATUS_VALUES, LEAD_STATUS_VALUES } from "@/lib/db/schema";
 
+const entityIdSchema = z
+  .string()
+  .trim()
+  .regex(/^(?:[a-z]+_)?[0-9a-fA-F-]{36}$/, "Invalid ID format");
+
 export const loginSchema = z.object({
   email: z.string().trim().email("Valid email is required").max(160),
   password: z.string().min(6, "Password is required").max(128),
@@ -17,7 +22,7 @@ export const createOperatorSchema = z.object({
 });
 
 export const toggleUserStatusSchema = z.object({
-  userId: z.string().uuid(),
+  userId: entityIdSchema,
   isActive: z.boolean(),
 });
 
@@ -40,12 +45,12 @@ export const createLeadSchema = z.object({
   leadStatus: leadStatusSchema.optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
   notes: z.string().trim().max(2000).optional().nullable(),
-  assignToOperatorId: z.string().uuid().optional().nullable(),
+  assignToOperatorId: entityIdSchema.optional().nullable(),
 });
 
 export const assignLeadsSchema = z.object({
-  operatorId: z.string().uuid(),
-  leadIds: z.array(z.string().uuid()).min(1, "Select at least one lead"),
+  operatorId: entityIdSchema,
+  leadIds: z.array(entityIdSchema).min(1, "Select at least one lead"),
 });
 
 export const logCallSchema = z.object({
@@ -62,14 +67,14 @@ export const logCallSchema = z.object({
 });
 
 export const createFollowUpSchema = z.object({
-  leadId: z.string().uuid(),
+  leadId: entityIdSchema,
   followUpDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   followUpTime: z.string().trim().max(20).optional().nullable(),
   notes: z.string().trim().max(1000).optional().nullable(),
 });
 
 export const updateFollowUpSchema = z.object({
-  followUpId: z.string().uuid(),
+  followUpId: entityIdSchema,
   followUpDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -87,7 +92,7 @@ export const socialReviewSubmitSchema = z.object({
 });
 
 export const socialReviewModerateSchema = z.object({
-  reviewId: z.string().uuid(),
+  reviewId: entityIdSchema,
   verificationStatus: z.enum(["APPROVED", "REJECTED"]),
   reviewNotes: z.string().trim().max(1000).optional().nullable(),
 });
