@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Power,
+  Trash2,
 } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { FounderBottomNav } from "@/components/mobile/bottom-nav";
@@ -35,6 +36,10 @@ export default function FounderOperatorsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [confirmRemoveAll, setConfirmRemoveAll] = useState(false);
+  const [removingAll, setRemovingAll] = useState(false);
 
   const loadUsers = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -100,6 +105,46 @@ export default function FounderOperatorsPage() {
       return;
     }
     await loadUsers();
+  };
+
+  const handleRemoveOperator = async (userId: string) => {
+    setError(null);
+    setFeedback(null);
+    setRemovingId(userId);
+    try {
+      const res = await fetch(`/api/users?userId=${encodeURIComponent(userId)}`, {
+        method: "DELETE",
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error || "Could not remove operator.");
+        return;
+      }
+      setConfirmRemoveId(null);
+      setFeedback("Operator removed.");
+      await loadUsers();
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
+  const handleRemoveAllOperators = async () => {
+    setError(null);
+    setFeedback(null);
+    setRemovingAll(true);
+    try {
+      const res = await fetch("/api/users?all=true", { method: "DELETE" });
+      const json = (await res.json()) as { error?: string; removedCount?: number };
+      if (!res.ok) {
+        setError(json.error || "Could not remove operators.");
+        return;
+      }
+      setConfirmRemoveAll(false);
+      setFeedback(`Removed ${json.removedCount ?? 0} operator(s).`);
+      await loadUsers();
+    } finally {
+      setRemovingAll(false);
+    }
   };
 
   const operators = users.filter((u) => u.role === "OPERATOR");
@@ -188,38 +233,121 @@ export default function FounderOperatorsPage() {
 
         {/* Operator List */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#5C6B73]">
-            Operators ({operators.length})
-          </h2>
-          {operators.map((op) => (
-            <Card key={op.id} className="p-3.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-[#1D2930]">
-                  {op.name}
-                </p>
-                <p className="truncate text-[11px] text-[#5C6B73]">
-                  {op.email} {op.phone ? `· ${op.phone}` : ""}
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {op.operatorCode && (
-                    <Badge variant="primary">{op.operatorCode}</Badge>
-                  )}
-                  <Badge variant={op.isActive ? "success" : "danger"}>
-                    {op.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#5C6B73]">
+              Operators ({operators.length})
+            </h2>
+
+            {operators.length > 0 && (
+              <div>
+                {!confirmRemoveAll ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRemoveAll(true)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Remove All Operators ({operators.length})</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-3 py-1.5 text-xs">
+                    <span className="font-bold text-red-800">
+                      Remove ALL {operators.length} operators?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRemoveAll(false)}
+                      className="font-semibold text-[#5C6B73]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={removingAll}
+                      onClick={handleRemoveAllOperators}
+                      className="rounded-lg bg-red-600 px-2.5 py-1 font-bold text-white"
+                    >
+                      {removingAll ? "Removing..." : "Yes, Remove All"}
+                    </button>
+                  </div>
+                )}
               </div>
-              <Button
-                type="button"
-                size="sm"
-                variant={op.isActive ? "outline" : "success"}
-                onClick={() => toggleActive(op.id, !op.isActive)}
-              >
-                <Power className="h-3.5 w-3.5" />
-                {op.isActive ? "Deactivate" : "Activate"}
-              </Button>
+            )}
+          </div>
+
+          {operators.length === 0 ? (
+            <Card className="p-5 text-center text-xs text-[#5C6B73]">
+              No operators in the team. Add one above when needed.
             </Card>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {operators.map((op) => (
+                <Card
+                  key={op.id}
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#1D2930]">
+                      {op.name}
+                    </p>
+                    <p className="truncate text-[11px] text-[#5C6B73]">
+                      {op.email} {op.phone ? `· ${op.phone}` : ""}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {op.operatorCode && (
+                        <Badge variant="primary">{op.operatorCode}</Badge>
+                      )}
+                      <Badge variant={op.isActive ? "success" : "danger"}>
+                        {op.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={op.isActive ? "outline" : "success"}
+                      onClick={() => toggleActive(op.id, !op.isActive)}
+                    >
+                      <Power className="h-3.5 w-3.5" />
+                      {op.isActive ? "Deactivate" : "Activate"}
+                    </Button>
+
+                    {confirmRemoveId === op.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRemoveId(null)}
+                          className="text-[11px] font-semibold text-[#5C6B73] px-1.5"
+                        >
+                          Cancel
+                        </button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          disabled={removingId === op.id}
+                          onClick={() => handleRemoveOperator(op.id)}
+                        >
+                          {removingId === op.id ? "..." : "Confirm"}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="danger"
+                        onClick={() => setConfirmRemoveId(op.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </section>
 
         <Button
